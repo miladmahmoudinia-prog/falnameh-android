@@ -120,7 +120,7 @@ private fun astronomyTime(date:LocalDate,hour:Int=12,minute:Int=0,timeZone:Strin
     val instant=LocalDateTime.of(date.year,date.monthValue,date.dayOfMonth,hour,minute).atZone(zone).toInstant()
     return Time.fromMillisecondsSince1970(instant.toEpochMilli())
 }
-private fun moonAge(date:LocalDate):Double {
+internal fun moonAge(date:LocalDate):Double {
     val time=astronomyTime(date)
     val previousNewMoon=searchMoonPhase(0.0,time,-35.0)
     return previousNewMoon?.let { (time.ut-it.ut).coerceIn(0.0,29.530588853) }
