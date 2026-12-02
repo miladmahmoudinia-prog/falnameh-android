@@ -346,29 +346,108 @@ private val tarotDeck=tarot+tarotSuits.flatMap { (suit,theme) ->
     }
 }
 @Composable private fun Home(sign:Zodiac,birth:LocalDate,today:LocalDate,open:(String)->Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp)) {
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFEDE5D8)),shape=RoundedCornerShape(24.dp)) {
-            Column(Modifier.padding(20.dp)) {
-                Text("✧  پیام امروز تو",color=Gold);Spacer(Modifier.height(10.dp))
-                Text(messages[Math.floorMod(today.toEpochDay().toInt()+zodiac.indexOf(sign)*13,messages.size)],fontSize=17.sp,lineHeight=29.sp)
-                Spacer(Modifier.height(12.dp));Text(sign.symbol+" نشان تولد: "+sign.name+"     "+animalFor(birth),color=Color(0xFF554B5D),fontSize=12.sp)
-                TextButton(onClick={open("فال روزانه")}){Text("مشاهده جزئیات ←",color=Gold)}
+    val dailyMessage=messages[Math.floorMod(today.toEpochDay().toInt()+zodiac.indexOf(sign)*13,messages.size)]
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=18.dp, vertical=8.dp),
+        verticalArrangement=Arrangement.spacedBy(18.dp)
+    ) {
+        Card(
+            modifier=Modifier.fillMaxWidth(),
+            shape=RoundedCornerShape(28.dp),
+            colors=CardDefaults.cardColors(containerColor=Color.Transparent),
+            elevation=CardDefaults.cardElevation(defaultElevation=3.dp)
+        ) {
+            Column(
+                Modifier.background(Brush.linearGradient(listOf(Color(0xFF3B2C49),Color(0xFF70546F),Color(0xFF8A6B72))))
+                    .fillMaxWidth().padding(21.dp),
+                verticalArrangement=Arrangement.spacedBy(12.dp)
+            ) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text("✦  پیام امروز تو",color=Color(0xFFE8CB91),fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Text("ویژه‌ی تو",color=Color(0xFFF4E9D8),fontSize=11.sp)
+                }
+                Text(dailyMessage,color=Color(0xFFFFFBF4),fontSize=17.sp,lineHeight=29.sp,fontWeight=FontWeight.Medium)
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text(sign.symbol+"  "+sign.name+"  ·  "+animalFor(birth),color=Color(0xFFE9DCCB),fontSize=11.sp)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick={open("فال روزانه")}) {
+                        Text("ادامه‌ی فال  ›",color=Color(0xFFF0D49D),fontWeight=FontWeight.Bold)
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Tile(moonFor(today),"فاز نجومی ماه",Modifier.weight(1f)){open("ماه و تقویم قمری")};Tile(sign.symbol+" "+sign.name,sign.element,Modifier.weight(1f)){open("چارت تولد")}}
-        Spacer(Modifier.height(20.dp));Text("سفر خودشناسی را شروع کن",fontWeight=FontWeight.Bold,fontSize=17.sp);Spacer(Modifier.height(10.dp))
-        features.chunked(2).forEach { row ->
-            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){row.forEach{f->FeatureTile(f,Modifier.weight(1f)){open(f.title)}};if(row.size==1)Spacer(Modifier.weight(1f))}
-            Spacer(Modifier.height(9.dp))
+
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            Tile("امشب به آسمان نگاه کن",moonFor(today),Modifier.weight(1f),"☾"){open("ماه و تقویم قمری")}
+            Tile("نشان تولدت",sign.name+" · "+sign.element,Modifier.weight(1f),sign.symbol){open("چارت تولد")}
         }
-        Text("فال‌گشا برای سرگرمی و خوداندیشی طراحی شده است؛ فال‌ها پیش‌بینی قطعی آینده نیستند.",color=Color(0xFF6D6675),fontSize=10.sp);Spacer(Modifier.height(16.dp))
+
+        Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("از کجا شروع کنیم؟",fontSize=18.sp,fontWeight=FontWeight.Bold,color=Ink)
+                    Text("سه تجربه‌ی محبوب فال‌گشا",fontSize=11.sp,color=Muted)
+                }
+                Text("منتخب",color=Gold,fontSize=11.sp,fontWeight=FontWeight.Bold)
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                FeatureTile(Feature("فال حافظ","غزل، معنا و تعبیر نیت","📜"),Modifier.weight(1f)){open("فال حافظ")}
+                FeatureTile(Feature("فال تاروت","۷۸ کارت و چیدمان نمادین","🃏"),Modifier.weight(1f)){open("فال تاروت")}
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                FeatureTile(Feature("فال عشق","نگاهی تازه به رابطه","♡"),Modifier.weight(1f)){open("فال عشق")}
+                FeatureTile(Feature("فال روزانه","پیام و پیشنهاد امروز","✧"),Modifier.weight(1f)){open("فال روزانه")}
+            }
+        }
+
+        Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Text("جهان فال‌گشا",fontSize=18.sp,fontWeight=FontWeight.Bold,color=Ink)
+            Text("هر بار می‌توانی از زاویه‌ای تازه به خودت نگاه کنی.",fontSize=11.sp,color=Muted)
+            features.filterNot { it.title in listOf("فال حافظ","فال تاروت","فال عشق","فال روزانه") || it.title=="پروفایل تولد" }
+                .chunked(2).forEach { row ->
+                    Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        row.forEach { feature -> FeatureTile(feature,Modifier.weight(1f)){open(feature.title)} }
+                        if(row.size==1) Spacer(Modifier.weight(1f))
+                    }
+                }
+        }
+
+        Card(
+            colors=CardDefaults.cardColors(containerColor=Color(0xFFF0E8F0)),
+            shape=RoundedCornerShape(22.dp)
+        ) {
+            Row(Modifier.fillMaxWidth().clickable{open("پروفایل تولد")}.padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
+                Text("✧",fontSize=27.sp,color=Color(0xFF80638B))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("فال‌هایت را شخصی‌تر کن",fontWeight=FontWeight.Bold,color=Ink,fontSize=14.sp)
+                    Text("اطلاعات تولدت را کامل کن تا تحلیل‌های دقیق‌تری ببینی.",color=Muted,fontSize=11.sp,lineHeight=18.sp)
+                }
+                Text("‹",color=Gold,fontSize=24.sp)
+            }
+        }
+        Text("فال‌گشا برای سرگرمی و خوداندیشی است؛ هیچ فالی آینده را با قطعیت پیش‌بینی نمی‌کند.",color=Muted,fontSize=10.sp,lineHeight=17.sp)
+        Spacer(Modifier.height(8.dp))
     }
 }
+
 @Composable private fun Explore(open:(String)->Unit) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-        item{Text("همه ابزارهای فال‌گشا",fontSize=21.sp,fontWeight=FontWeight.Bold);Text("بخشی را انتخاب کن",color=Muted)}
-        items(features){f->FeatureTile(f,Modifier.fillMaxWidth()){open(f.title)}}
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal=18.dp, vertical=10.dp),
+        verticalArrangement=Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                Text("کتابخانه‌ی فال‌گشا",fontSize=22.sp,fontWeight=FontWeight.Bold,color=Ink)
+                Text("هر کدام را که با حال و نیتت نزدیک‌تر است انتخاب کن.",color=Muted,fontSize=12.sp)
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+        items(features.filterNot { it.title=="پروفایل تولد" }) { feature ->
+            FeatureTile(feature,Modifier.fillMaxWidth()){open(feature.title)}
+        }
+        item { Spacer(Modifier.height(12.dp)) }
     }
 }
 
@@ -866,9 +945,41 @@ private fun hafezInterpretation(poem:HafezPoem,intention:String):String {
     }
 }
 
-@Composable private fun Tile(title:String,sub:String,modifier:Modifier=Modifier,onClick:()->Unit) {
-    Card(modifier.clickable{onClick()},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(14.dp)){Text(title,color=Gold,fontWeight=FontWeight.Bold);Spacer(Modifier.height(4.dp));Text(sub,color=Color(0xFF6D6675),fontSize=11.sp)}}
+@Composable private fun Tile(title:String,sub:String,modifier:Modifier=Modifier,icon:String="✦",onClick:()->Unit) {
+    Card(
+        modifier=modifier.clickable{onClick()},
+        colors=CardDefaults.cardColors(containerColor=Panel),
+        shape=RoundedCornerShape(20.dp),
+        elevation=CardDefaults.cardElevation(defaultElevation=1.dp)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+            Text(icon,color=Color(0xFF8A6C92),fontSize=19.sp)
+            Text(title,color=Ink,fontWeight=FontWeight.Bold,fontSize=12.sp,lineHeight=18.sp)
+            Text(sub,color=Muted,fontSize=10.sp,lineHeight=16.sp)
+        }
+    }
 }
 @Composable private fun FeatureTile(f:Feature,modifier:Modifier=Modifier,onClick:()->Unit) {
-    Card(modifier.clickable{onClick()},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){Text(f.emoji,fontSize=27.sp);Spacer(Modifier.width(10.dp));Column{Text(f.title,fontWeight=FontWeight.SemiBold,fontSize=13.sp);Text(f.sub,color=Color(0xFF716A7C),fontSize=10.sp)}}}
+    Card(
+        modifier=modifier.clickable{onClick()},
+        colors=CardDefaults.cardColors(containerColor=Panel),
+        shape=RoundedCornerShape(20.dp),
+        elevation=CardDefaults.cardElevation(defaultElevation=1.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal=13.dp,vertical=15.dp),
+            verticalAlignment=Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(42.dp).background(Color(0xFFF2ECF3),RoundedCornerShape(15.dp)),
+                contentAlignment=Alignment.Center
+            ) { Text(f.emoji,fontSize=21.sp) }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                Text(f.title,fontWeight=FontWeight.Bold,fontSize=12.sp,color=Ink)
+                Text(f.sub,color=Muted,fontSize=10.sp,lineHeight=15.sp)
+            }
+            Text("‹",color=Gold,fontSize=20.sp)
+        }
+    }
 }
