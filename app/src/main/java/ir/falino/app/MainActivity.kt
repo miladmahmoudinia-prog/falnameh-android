@@ -120,7 +120,7 @@ private val tarot=listOf(
             Text("✦",color=Gold,fontSize=32.sp)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if(selected!=null) Detail(selected!!,sign,birth,today){selected=null}
+            if(selected!=null) Detail(selected!!,sign,birth,today,birthHour,birthMinute,birthCity){selected=null}
             else when(page) {"خانه"->Home(sign,birth,today){selected=it};"کشف فال‌ها"->Explore{selected=it};else->Profile(birth,birthHour,birthMinute,birthCity,sign) { date,hour,minute,city ->
                 birth=date; birthHour=hour.toString(); birthMinute=minute.toString(); birthCity=city
                 prefs.edit().putInt("year",date.year).putInt("month",date.monthValue).putInt("day",date.dayOfMonth)
@@ -224,7 +224,7 @@ private val tarot=listOf(
         Spacer(Modifier.height(24.dp))
     }
 }
-@Composable private fun Detail(title:String,sign:Zodiac,birth:LocalDate,today:LocalDate,back:()->Unit) {
+@Composable private fun Detail(title:String,sign:Zodiac,birth:LocalDate,today:LocalDate,birthHour:String,birthMinute:String,birthCity:String,back:()->Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         TextButton(onClick=back){Text("→ بازگشت",color=Gold)}
         val body=when(title) {
@@ -243,7 +243,7 @@ private val tarot=listOf(
             }+"\n\nاین متن الهام‌بخش و نمادین است، نه پیش‌بینی قطعی آینده."
             "ماه و تقویم قمری"->moonFor(today)+"\nسن تقریبی ماه: "+String.format("%.1f",moonAge(today))+" روز\nاین محاسبه تقریبی است و زمان طلوع و غروب را شامل نمی‌شود."
             "حیوان سال"->animalFor(birth.year)+"\nمرز دقیق هر سال چینی با سال نوی قمری تعیین می‌شود؛ این نسخه بر اساس سال میلادی تخمین می‌زند."
-            "چارت تولد"->sign.symbol+" نشان خورشیدی: "+sign.name+"\nعنصر: "+sign.element+"\nویژگی نمادین: "+sign.traits+"\n\nبرای محاسبه ماه، طالع، خانه‌ها و موقعیت دقیق سیارات به ساعت و شهر تولد و موتور اپمریس معتبر نیاز است."
+            "چارت تولد"->sign.symbol+" نشان خورشیدی: "+sign.name+"\nعنصر: "+sign.element+"\nویژگی نمادین: "+sign.traits+"\n\nتاریخ ثبت‌شده: "+birth+"\nساعت ثبت‌شده: "+birthHour.padStart(2,'0')+":"+birthMinute.padStart(2,'0')+"\nشهر تولد: "+if(birthCity.isBlank()) "ثبت نشده" else birthCity+"\n\nاین نسخه فعلاً نشان خورشیدی را محاسبه می‌کند. برای محاسبه دقیق ماه، طالع صعودی، خانه‌ها و موقعیت سیارات باید منطقه زمانی و مختصات جغرافیایی تولد به موتور اپمریس معتبر داده شود."
             "فال تاروت"->tarot[Random.nextInt(tarot.size)]+"\n\nاین کارت برای سرگرمی و تأمل است."
             "سازگاری دو نفر"->"هماهنگی نمادین "+(if(sign.element=="آتش"||sign.element=="هوا")"۸۲" else "۷۶")+"٪\nگفت‌وگو، احترام و شناخت متقابل بسیار مهم‌تر از نشان‌های تولد هستند."
             "فال حافظ"->"نیت کن و چند لحظه به پرسشت فکر کن.\n\nپیام نمادین: گاهی پاسخ در شکیبایی و دیدن نشانه‌های ساده زندگی پنهان است."
