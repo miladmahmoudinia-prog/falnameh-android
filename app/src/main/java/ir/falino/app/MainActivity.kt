@@ -673,7 +673,9 @@ private fun hafezInterpretation(poem:HafezPoem,intention:String):String {
         "تصمیم مهم"->"برای تصمیم پیش رو: گزینه‌ها را بنویس و پیامد کوتاه‌مدت و بلندمدت هرکدام را بسنج."
         else->"برای نیت کلی: این برداشت را با شرایط واقعی خودت تطبیق بده و از آن برای تأمل استفاده کن."
     }
-    return "مضمون این غزل: $theme.\n\n${readings[index]}\n\n$context"
+    val poemSpecificLine=poem.meaning.replace('\n',' ').trim().take(180)
+    val poemReference=if(poemSpecificLine.isBlank()) "مضمون ابیات انتخاب‌شده" else "«"+poemSpecificLine+(if(poem.meaning.length>180) "…" else "")+"»"
+    return "با توجه به مضمون همین غزل "+poemReference+"، محور فال تو «"+theme+"» است.\n\n"+readings[index]+"\n\n"+context
 }
 @Composable private fun HafezContent() {
     val context=LocalContext.current
