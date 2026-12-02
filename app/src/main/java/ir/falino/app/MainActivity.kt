@@ -6,6 +6,7 @@ import android.icu.util.TimeZone as IcuTimeZone
 import android.icu.util.ULocale
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,6 +41,7 @@ private val Panel = Color(0xFF171A30)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent { FalinoTheme { FalinoApp() } }
     }
 }
@@ -178,7 +180,7 @@ private val tarot=listOf(
     var birthMinute by remember { mutableStateOf(prefs.getInt("minute",0).toString()) }
     var birthCity by remember { mutableStateOf(prefs.getString("city","") ?: "") }
     val sign=signFor(birth); val today=LocalDate.now()
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17132E),Night,Color(0xFF080A17))))) {
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17132E),Night,Color(0xFF080A17)))).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(20.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)){Text("فالینو",color=Gold,fontSize=28.sp,fontWeight=FontWeight.Bold);Text("جهانی از نشانه‌ها، برای شناخت بهتر خودت",color=Color(0xFFB8B2D0),fontSize=11.sp)}
             Text("✦",color=Gold,fontSize=32.sp)
@@ -191,7 +193,7 @@ private val tarot=listOf(
                     .putInt("hour",hour).putInt("minute",minute).putString("city",city).apply()
             }}
         }
-        if(selected==null) NavigationBar(containerColor=Color(0xFF101226),contentColor=Gold) {
+        if(selected==null) NavigationBar(containerColor=Color(0xFF101226),contentColor=Gold,windowInsets=WindowInsets(0,0,0,0)) {
             listOf("خانه","کشف فال‌ها","پروفایل").forEach { label ->
                 NavigationBarItem(selected=page==label,onClick={page=label},icon={Text(if(label=="خانه")"⌂" else if(label=="کشف فال‌ها")"✧" else "◉")},label={Text(label)})
             }
