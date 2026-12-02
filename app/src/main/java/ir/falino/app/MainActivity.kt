@@ -216,18 +216,24 @@ private val tarot=listOf(
     var birthHour by remember { mutableStateOf(prefs.getInt("hour",12).toString()) }
     var birthMinute by remember { mutableStateOf(prefs.getInt("minute",0).toString()) }
     var birthCity by remember { mutableStateOf(prefs.getString("city","") ?: "") }
-    val sign=signFor(birth); val today=LocalDate.now()
+    var birthTimeZone by remember { mutableStateOf(prefs.getString("timezone","Asia/Tehran") ?: "Asia/Tehran") }
+    val sign=remember(birth,birthHour,birthMinute,birthTimeZone) {
+        runCatching {
+            calculatePlanetPositions(birth,birthHour.toIntOrNull()?.coerceIn(0,23)?:12,birthMinute.toIntOrNull()?.coerceIn(0,59)?:0,birthTimeZone).first().sign
+        }.getOrDefault(signFor(birth))
+    }
+    val today=LocalDate.now()
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17132E),Night,Color(0xFF080A17)))).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(20.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)){Text("فالینو",color=Gold,fontSize=28.sp,fontWeight=FontWeight.Bold);Text("جهانی از نشانه‌ها، برای شناخت بهتر خودت",color=Color(0xFFB8B2D0),fontSize=11.sp)}
             Text("✦",color=Gold,fontSize=32.sp)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if(selected!=null) Detail(selected!!,sign,birth,today,birthHour,birthMinute,birthCity){selected=null}
-            else when(page) {"خانه"->Home(sign,birth,today){selected=it};"کشف فال‌ها"->Explore{selected=it};else->Profile(birth,birthHour,birthMinute,birthCity,sign) { date,hour,minute,city ->
-                birth=date; birthHour=hour.toString(); birthMinute=minute.toString(); birthCity=city
+            if(selected!=null) Detail(selected!!,sign,birth,today,birthHour,birthMinute,birthCity,birthTimeZone){selected=null}
+            else when(page) {"خانه"->Home(sign,birth,today){selected=it};"کشف فال‌ها"->Explore{selected=it};else->Profile(birth,birthHour,birthMinute,birthCity,birthTimeZone,sign) { date,hour,minute,city,timeZone ->
+                birth=date; birthHour=hour.toString(); birthMinute=minute.toString(); birthCity=city; birthTimeZone=timeZone
                 prefs.edit().putInt("year",date.year).putInt("month",date.monthValue).putInt("day",date.dayOfMonth)
-                    .putInt("hour",hour).putInt("minute",minute).putString("city",city).apply()
+                    .putInt("hour",hour).putInt("minute",minute).putString("city",city).putString("timezone",timeZone).apply()
             }}
         }
         if(selected==null) NavigationBar(containerColor=Color(0xFF101226),contentColor=Gold,windowInsets=WindowInsets(0,0,0,0)) {
@@ -263,9 +269,41 @@ private val tarot=listOf(
         items(features){f->FeatureTile(f,Modifier.fillMaxWidth()){open(f.title)}}
     }
 }
+
+private val timezoneOptions=listOf(
+    "Asia/Tehran" to "ایران · تهران",
+    "Europe/Berlin" to "آلمان · برلین",
+    "Europe/London" to "بریتانیا · لندن",
+    "Europe/Paris" to "فرانسه · پاریس",
+    "America/New_York" to "آمریکا · نیویورک",
+    "America/Los_Angeles" to "آمریکا · لس‌آنجلس",
+    "Asia/Dubai" to "امارات · دبی",
+    "Asia/Kabul" to "افغانستان · کابل",
+    "Asia/Baghdad" to "عراق · بغداد",
+    "Asia/Karachi" to "پاکستان · کراچی",
+    "Asia/Kolkata" to "هند · کلکته",
+    "UTC" to "UTC"
+)
+@Composable private fun TimezoneSelector(value:String,onChange:(String)->Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+        Text("منطقه زمانی محل تولد",color=Color(0xFFBDB7D4),fontSize=11.sp)
+        Box {
+            OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()) {
+                Text((timezoneOptions.firstOrNull{it.first==value}?.second ?: value)+"  ▾")
+            }
+            DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) {
+                timezoneOptions.forEach { (id,label) ->
+                    DropdownMenuItem(text={Text(label)},onClick={onChange(id);expanded=false})
+                }
+            }
+        }
+    }
+}
+
 @Composable private fun Profile(
-    date:LocalDate, hour:String, minute:String, city:String, sign:Zodiac,
-    save:(LocalDate,Int,Int,String)->Unit
+    date:LocalDate, hour:String, minute:String, city:String, timeZone:String, sign:Zodiac,
+    save:(LocalDate,Int,Int,String,String)->Unit
 ) {
     val jalaliBirth=remember(date) { toJalali(date) }
     var yearText by remember(date) { mutableStateOf(jalaliBirth.first.toString()) }
@@ -274,6 +312,7 @@ private val tarot=listOf(
     var hourText by remember(hour) { mutableStateOf(hour) }
     var minuteText by remember(minute) { mutableStateOf(minute) }
     var cityText by remember(city) { mutableStateOf(city) }
+    var timeZoneText by remember(timeZone) { mutableStateOf(timeZone) }
     var error by remember { mutableStateOf("") }
     var saved by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
@@ -294,6 +333,7 @@ private val tarot=listOf(
                     OutlinedTextField(value=minuteText,onValueChange={minuteText=normalizeDigits(it).filter(Char::isDigit).take(2);saved=false},label={Text("دقیقه ۰ تا ۵۹")},modifier=Modifier.weight(1f),singleLine=true)
                 }
                 OutlinedTextField(value=cityText,onValueChange={cityText=it; saved=false},label={Text("شهر محل تولد")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                TimezoneSelector(timeZoneText){timeZoneText=it;saved=false}
                 if(error.isNotBlank()) Text(error,color=Color(0xFFFF8B8B),fontSize=12.sp)
                 if(saved) Text("اطلاعات تولد ذخیره شد ✓",color=Gold,fontSize=13.sp)
                 Button(onClick={
@@ -305,7 +345,7 @@ private val tarot=listOf(
                         Triple(d,h,min)
                     }
                     if(parsed.isSuccess) {
-                        val v=parsed.getOrThrow(); save(v.first,v.second,v.third,cityText.trim())
+                        val v=parsed.getOrThrow(); save(v.first,v.second,v.third,cityText.trim(),timeZoneText)
                         error=""; saved=true
                     } else { error="تاریخ یا ساعت واردشده معتبر نیست؛ نمونه تاریخ شمسی: 1377 / 07 / 21" }
                 },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6D55A8))) { Text("ذخیره اطلاعات تولد") }
@@ -321,6 +361,7 @@ private val tarot=listOf(
                 Spacer(Modifier.height(8.dp))
                 Text("حیوان سال چینی: "+animalFor(date),color=Gold)
                 Text("شهر تولد: "+if(city.isBlank()) "ثبت نشده" else city,color=Color.LightGray,fontSize=12.sp)
+                Text("منطقه زمانی: "+timeZone,color=Color.LightGray,fontSize=12.sp)
             }
         }
         Spacer(Modifier.height(14.dp))
