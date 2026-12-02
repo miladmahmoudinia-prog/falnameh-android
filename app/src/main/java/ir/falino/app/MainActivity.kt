@@ -189,87 +189,125 @@ private fun loadHafezPoems(context:Context):List<HafezPoem> = runCatching {
     }
 }.getOrDefault(emptyList())
 
-private val tarot=listOf(
-    "احمق 🃏 — آغاز تازه؛ با ذهنی باز قدم اول را بردار.",
-    "جادوگر ✨ — توانایی تبدیل ایده به عمل؛ مهارت‌هایت را به کار بگیر.",
-    "کاهنه اعظم 🌙 — درون‌نگری؛ پیش از پاسخ، خوب گوش بده.",
-    "امپراتریس 🌿 — رشد، خلاقیت و توجه به چیزهایی که برایت ارزشمندند.",
-    "امپراتور 👑 — نظم و مسئولیت‌پذیری؛ برای هدفت چارچوب بساز.",
-    "پاپ 🕯️ — یادگیری از تجربه و خرد جمعی؛ راهنمایی قابل اعتماد بجوی.",
-    "عاشقان 💞 — انتخابی هماهنگ با ارزش‌های قلبی و تعهد.",
-    "ارابه 🏇 — اراده و حرکت؛ تمرکزت را حفظ کن.",
-    "قدرت 🦁 — شجاعت همراه با مهربانی و خویشتن‌داری.",
-    "گوشه‌نشین 🏔️ — کمی فاصله بگیر و پاسخ را در سکوت جست‌وجو کن.",
-    "چرخ سرنوشت 🎡 — تغییر بخشی از زندگی است؛ برای فرصت‌های تازه آماده باش.",
-    "عدالت ⚖️ — منصفانه تصمیم بگیر و پیامد انتخاب‌ها را بسنج.",
-    "مرد آویخته 🪢 — زاویه دیدت را عوض کن؛ مکث گاهی مفید است.",
-    "مرگ 🦋 — پایان نمادین یک مرحله و امکان شروعی تازه؛ نه پیش‌بینی مرگ واقعی.",
-    "اعتدال ⚗️ — تعادل و میانه‌روی؛ قدم‌ها را هماهنگ کن.",
-    "شیطان 🔥 — وابستگی‌ها و عادت‌های محدودکننده را بازبینی کن.",
-    "برج ⚡ — حقیقتی آشکار می‌شود؛ انعطاف‌پذیر بمان و دوباره بساز.",
-    "ستاره ⭐ — امید و بازسازی؛ بهبود را با قدمی کوچک آغاز کن.",
-    "ماه 🌘 — ابهام و احساسات؛ پیش از نتیجه‌گیری اطلاعات بیشتری جمع کن.",
-    "خورشید ☀️ — شفافیت و شادی؛ موفقیت‌های کوچک را ببین.",
-    "داوری 📯 — بازنگری گذشته و پاسخ‌گویی به ندای درون.",
-    "جهان 🌍 — تکمیل یک چرخه و آمادگی برای مرحله بعد."
+private data class TarotCard(
+    val id:Int,
+    val name:String,
+    val meaning:String,
+    val love:String,
+    val work:String,
+    val reflection:String
 )
-private val tarotRanks=listOf("آس","دو","سه","چهار","پنج","شش","هفت","هشت","نه","ده","سرباز","شوالیه","ملکه","شاه")
-private val tarotRankMeanings=listOf(
-    "شروع، امکان تازه و فرصتی برای کاشتن یک بذر نو",
-    "دوگانگی، انتخاب و نیاز به ایجاد تعادل",
-    "همکاری، رشد تدریجی و آشکارشدن نخستین نتیجه‌ها",
-    "ثبات، ساختن پایه و گاهی نیاز به مکث",
-    "چالش، تغییر ناخواسته و یادگیری از اصطکاک",
-    "هماهنگی، کمک متقابل و عبور آرام‌تر از تنش",
-    "آزمون صبر، ارزیابی مسیر و حفظ تمرکز",
-    "حرکت، تمرین و پیشرفت با تلاش پیوسته",
-    "بلوغ یک تجربه، استقلال و نزدیک‌شدن به نتیجه",
-    "پایان یک چرخه، جمع‌بندی و آماده‌شدن برای مرحله بعد",
-    "پیام یا فرصت تازه و کنجکاوی برای یادگیری",
-    "حرکت هدفمند، پیگیری و پیش‌بردن یک تصمیم",
-    "درک عاطفی، شهود و مراقبت همراه با مرزبندی",
-    "مسئولیت‌پذیری، مدیریت و تصمیم‌گیری پخته"
-)
-private val tarotSuits=listOf(
-    "چوب‌دست‌ها" to "انرژی، انگیزه، خلاقیت و شروع پروژه‌ها",
-    "جام‌ها" to "احساسات، رابطه‌ها، همدلی و دنیای درون",
-    "شمشیرها" to "فکر، گفت‌وگو، حقیقت و تصمیم‌های دشوار",
-    "سکه‌ها" to "کار، پول، مهارت و ساختن امنیت مادی"
-)
-private val tarotDeck=tarot+tarotSuits.flatMap { (suit,theme) ->
-    tarotRanks.mapIndexed { index,rank -> "$rank $suit — ${tarotRankMeanings[index]}؛ در موضوع $theme." }
-}
 
-
+private fun loadTarotCards(context:Context):List<TarotCard> = runCatching {
+    val root=org.json.JSONObject(context.assets.open("tarot_cards.json").bufferedReader().use { it.readText() })
+    val array=root.getJSONArray("cards")
+    (0 until array.length()).map { index ->
+        val item=array.getJSONObject(index)
+        TarotCard(
+            id=item.getInt("id"),
+            name=item.getString("name"),
+            meaning=item.getString("meaning"),
+            love=item.getString("love"),
+            work=item.getString("work"),
+            reflection=item.getString("reflection")
+        )
+    }
+}.getOrDefault(emptyList())
 
 @Composable private fun TarotContent() {
     var spread by remember { mutableIntStateOf(1) }
-    var drawn by remember { mutableStateOf<List<String>>(emptyList()) }
-    val positions=if(spread==1) listOf("پیام اکنون") else listOf("گذشته و ریشه موضوع","اکنون و وضعیت فعلی","مسیر پیش رو و پیشنهاد")
+    var drawn by remember { mutableStateOf<List<TarotCard>>(emptyList()) }
+    val context=LocalContext.current
+    val cards=remember { loadTarotCards(context) }
+    val positions=if(spread==1) listOf("پیام اکنون") else listOf("ریشه و گذشته","وضعیت اکنون","مسیر پیش رو")
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFEDE5D8)),shape=RoundedCornerShape(20.dp)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-                Text("فال تاروت",color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold)
-                Text("از میان ۷۸ کارت آرکانای کبیر و صغیر انتخاب کن. نیتت را در ذهن نگه دار و چیدمان را بزن.",color=Ink,lineHeight=22.sp)
+        Card(
+            colors=CardDefaults.cardColors(containerColor=Color(0xFFF0E8F0)),
+            shape=RoundedCornerShape(24.dp)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement=Arrangement.spacedBy(10.dp)
+            ) {
+                Text("فال تاروت",color=Color(0xFF765486),fontSize=21.sp,fontWeight=FontWeight.Bold)
+                Text(
+                    "نیتت را در ذهن نگه دار و نوع چیدمان را انتخاب کن. هر کارت، تعبیر جداگانه‌ای برای رابطه، کار و شناخت خودت دارد.",
+                    color=Ink,lineHeight=23.sp,fontSize=13.sp
+                )
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected=spread==1,onClick={spread=1;drawn=emptyList()},label={Text("تک‌کارت")})
-                    FilterChip(selected=spread==3,onClick={spread=3;drawn=emptyList()},label={Text("سه‌کارتی")})
+                    FilterChip(
+                        selected=spread==1,
+                        onClick={spread=1;drawn=emptyList()},
+                        label={Text("تک‌کارت")}
+                    )
+                    FilterChip(
+                        selected=spread==3,
+                        onClick={spread=3;drawn=emptyList()},
+                        label={Text("سه‌کارتی")}
+                    )
                 }
-                Button(onClick={drawn=tarotDeck.shuffled().take(spread)},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF7955A6))) {
-                    Text(if(spread==1) "انتخاب کارت من" else "گرفتن چیدمان سه‌کارتی")
+                Button(
+                    onClick={drawn=cards.shuffled().take(spread)},
+                    enabled=cards.size==78,
+                    modifier=Modifier.fillMaxWidth(),
+                    colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF765486))
+                ) {
+                    Text(if(spread==1) "کارت من را انتخاب کن" else "نمایش چیدمان سه‌کارتی")
+                }
+                if(cards.size!=78) {
+                    Text("بارگذاری کارت‌ها کامل نشد. لطفاً برنامه را دوباره باز کن.",color=Color(0xFFB3261E),fontSize=12.sp)
+                } else {
+                    Text("مجموعه کامل ۷۸ کارت آماده است.",color=Muted,fontSize=10.sp)
                 }
             }
         }
         drawn.forEachIndexed { index,card ->
-            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text(positions.getOrElse(index){"کارت ${index+1}"},color=Gold,fontWeight=FontWeight.Bold)
-                    Text(card.substringBefore(" — "),fontSize=18.sp,fontWeight=FontWeight.Bold,color=Ink)
-                    Text(card.substringAfter(" — "),color=Ink,fontSize=14.sp,lineHeight=24.sp)
+            Card(
+                colors=CardDefaults.cardColors(containerColor=Panel),
+                shape=RoundedCornerShape(22.dp),
+                elevation=CardDefaults.cardElevation(defaultElevation=2.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(17.dp),
+                    verticalArrangement=Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(positions.getOrElse(index){"کارت ${index+1}"},color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp)
+                    Text(card.name,fontSize=19.sp,fontWeight=FontWeight.Bold,color=Ink)
+                    Text(card.meaning,color=Ink,fontSize=14.sp,lineHeight=25.sp)
+                    Divider(color=Color(0xFFEDE6EE))
+                    Text("عشق و روابط",color=Color(0xFF765486),fontWeight=FontWeight.Bold,fontSize=13.sp)
+                    Text(card.love,color=Ink,fontSize=13.sp,lineHeight=23.sp)
+                    Text("کار و مسیر مالی",color=Color(0xFF765486),fontWeight=FontWeight.Bold,fontSize=13.sp)
+                    Text(card.work,color=Ink,fontSize=13.sp,lineHeight=23.sp)
+                    Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFF7F2E9)),shape=RoundedCornerShape(14.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                            Text("پرسشی برای تأمل",color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp)
+                            Text(card.reflection,color=Ink,fontSize=13.sp,lineHeight=22.sp)
+                        }
+                    }
                 }
             }
         }
-        Text("تاروت ابزار پیش‌بینی علمی نیست؛ این برداشت‌ها برای سرگرمی و تأمل شخصی‌اند و جایگزین تصمیم‌گیری آگاهانه نمی‌شوند.",color=Muted,fontSize=11.sp,lineHeight=18.sp)
+        if(drawn.size==3) {
+            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFF0E8F0)),shape=RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text("جمع‌بندی چیدمان",color=Color(0xFF765486),fontWeight=FontWeight.Bold)
+                    Text(
+                        "سه کارت را کنار هم بخوان: ریشه موضوع چه اثری بر وضعیت امروز گذاشته و کدام انتخاب می‌تواند مسیر بعدی را آگاهانه‌تر کند؟ تعبیرها را حکم قطعی ندان؛ از آن‌ها برای فکرکردن به گزینه‌هایت استفاده کن.",
+                        color=Ink,fontSize=13.sp,lineHeight=23.sp
+                    )
+                }
+            }
+        }
+        if(drawn.isNotEmpty()) {
+            OutlinedButton(onClick={drawn=emptyList()},modifier=Modifier.fillMaxWidth()) {
+                Text("گرفتن فال تازه",color=Color(0xFF765486))
+            }
+        }
+        Text(
+            "تاروت ابزار پیش‌بینی علمی نیست؛ این برداشت‌ها برای سرگرمی و خوداندیشی‌اند و جایگزین تصمیم‌گیری آگاهانه نمی‌شوند.",
+            color=Muted,fontSize=11.sp,lineHeight=18.sp
+        )
     }
 }
 
