@@ -373,8 +373,8 @@ private val timezoneOptions=listOf(
                 Text("عنصر: "+sign.element+"  |  ویژگی نمادین: "+sign.traits,color=Color(0xFF5F5868),fontSize=13.sp,lineHeight=22.sp)
                 Spacer(Modifier.height(8.dp))
                 Text("حیوان سال چینی: "+animalFor(date),color=Gold)
-                Text("شهر تولد: "+if(city.isBlank()) "ثبت نشده" else city,color=Color.LightGray,fontSize=12.sp)
-                Text("منطقه زمانی: "+timeZone,color=Color.LightGray,fontSize=12.sp)
+                Text("شهر تولد: "+if(city.isBlank()) "ثبت نشده" else city,color=Muted,fontSize=12.sp)
+                Text("منطقه زمانی: "+timeZone,color=Muted,fontSize=12.sp)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -434,7 +434,7 @@ private data class CompatibilityResult(
                 Text("نفر دوم",color=Gold,fontWeight=FontWeight.Bold)
                 GenderSelector("جنسیت نفر دوم",secondGender){secondGender=it;result=null}
                 GregorianDateSelector("تاریخ تولد نفر دوم",secondBirth) { secondBirth=it;result=null }
-                if(error.isNotBlank()) Text(error,color=Color(0xFFFF8B8B),fontSize=12.sp)
+                if(error.isNotBlank()) Text(error,color=Color(0xFFB3261E),fontSize=12.sp)
                 Button(onClick={
                     val parsed=runCatching {
                         require(secondBirth!=null) { "تاریخ نفر دوم را انتخاب کن" }
@@ -477,7 +477,7 @@ private data class CompatibilityResult(
                     Text(firstGender+" · "+r.first.symbol+" "+r.first.name+" · "+jalaliText(r.firstDate),textAlign=TextAlign.Center)
                     Text(secondGender+" · "+r.second.symbol+" "+r.second.name+" · "+jalaliText(r.secondDate),textAlign=TextAlign.Center)
                     Divider(color=Color(0xFFD8CCBA))
-                    Text("هماهنگی نمادین",fontSize=13.sp,color=Color.LightGray)
+                    Text("هماهنگی نمادین",fontSize=13.sp,color=Muted)
                     Text(r.level,fontSize=27.sp,fontWeight=FontWeight.Bold,color=Gold)
                     Text(r.note,textAlign=TextAlign.Center,lineHeight=24.sp)
                 }
@@ -510,7 +510,7 @@ private data class CompatibilityResult(
             }
         }
         when {
-            positions.isFailure -> Text("محاسبه چارت انجام نشد. منطقه زمانی و ساعت تولد را در پروفایل بررسی کن.",color=Color(0xFFFF8B8B),fontSize=13.sp)
+            positions.isFailure -> Text("محاسبه چارت انجام نشد. منطقه زمانی و ساعت تولد را در پروفایل بررسی کن.",color=Color(0xFFB3261E),fontSize=13.sp)
             else -> {
                 Text("جایگاه خورشید، ماه و سیارات",color=Gold,fontWeight=FontWeight.Bold,fontSize=16.sp)
                 positions.getOrThrow().forEach { p ->
@@ -703,7 +703,7 @@ private fun hafezInterpretation(poem:HafezPoem,intention:String):String {
                         Column(horizontalAlignment=Alignment.CenterHorizontally) {
                             Text("☝",fontSize=36.sp)
                             Text("مهر حافظ",color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp)
-                            Text("برای گرفتن فال لمس کن",color=Color.White,fontSize=10.sp)
+                            Text("برای گرفتن فال لمس کن",color=Ink,fontSize=10.sp)
                         }
                     }
                 }
