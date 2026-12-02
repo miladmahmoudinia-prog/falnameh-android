@@ -45,11 +45,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FalinoTheme { FalinoApp() } }
+        setContent { FalgoshaTheme { FalinoApp() } }
     }
 }
 
-@Composable private fun FalinoTheme(content: @Composable () -> Unit) {
+@Composable private fun FalgoshaTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = darkColorScheme(primary=Gold,secondary=Color(0xFF8C72D8),background=Night,surface=Panel,onBackground=Color.White,onSurface=Color.White),content=content)
 }
 
