@@ -764,7 +764,8 @@ FortuneProfile("خوک","سال بهره‌بردن از دستاوردها، س
             "فال ماهانه","فال سالانه" -> ForecastContent(title,birth)
             "سازگاری دو نفر" -> CompatibilityContent(birth)
             "چارت تولد" -> BirthChartContent(birth,birthHour,birthMinute,birthCity,birthTimeZone)
-            "فال حافظ" -> HafezContent()\n            "فال تاروت" -> TarotContent()
+            "فال حافظ" -> HafezContent()
+            "فال تاروت" -> TarotContent()
             else -> Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFFFFFFF)),shape=RoundedCornerShape(22.dp)){Column(Modifier.padding(20.dp)){Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(14.dp));Text(body,color=Color(0xFF302B3D),fontSize=15.sp,lineHeight=28.sp)}}
         }
     }
