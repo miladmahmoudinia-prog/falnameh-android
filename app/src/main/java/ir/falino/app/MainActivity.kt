@@ -11,6 +11,7 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -56,7 +57,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun FalgoshaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(primary=Gold,secondary=Color(0xFF8C72D8),background=Night,surface=Panel,onBackground=Ink,onSurface=Color.White),content=content)
+    MaterialTheme(colorScheme = lightColorScheme(primary=Gold,secondary=Color(0xFF8C72D8),background=Night,surface=Panel,onBackground=Ink,onSurface=Ink),content=content)
 }
 
 internal data class Zodiac(val name:String,val symbol:String,val element:String,val traits:String)
@@ -218,6 +219,14 @@ private val tarot=listOf(
     var selected by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("falino_profile", Context.MODE_PRIVATE) }
+    var showFirstRun by remember { mutableStateOf(!prefs.getBoolean("profile_complete",false)) }
+    var firstRunBirth by remember { mutableStateOf(LocalDate.of(2000,1,1)) }
+    var firstRunHour by remember { mutableStateOf("12") }
+    var firstRunMinute by remember { mutableStateOf("0") }
+    var firstRunCity by remember { mutableStateOf("") }
+    BackHandler(enabled=selected!=null || page!="خانه") {
+        if(selected!=null) selected=null else page="خانه"
+    }
     var birth by remember { mutableStateOf(runCatching { LocalDate.of(prefs.getInt("year",2000),prefs.getInt("month",1),prefs.getInt("day",1)) }.getOrDefault(LocalDate.of(2000,1,1))) }
     var birthHour by remember { mutableStateOf(prefs.getInt("hour",12).toString()) }
     var birthMinute by remember { mutableStateOf(prefs.getInt("minute",0).toString()) }
@@ -239,13 +248,41 @@ private val tarot=listOf(
             else when(page) {"خانه"->Home(sign,birth,today){selected=it};"کشف فال‌ها"->Explore{selected=it};else->Profile(birth,birthHour,birthMinute,birthCity,birthTimeZone,sign) { date,hour,minute,city,timeZone ->
                 birth=date; birthHour=hour.toString(); birthMinute=minute.toString(); birthCity=city; birthTimeZone=timeZone
                 prefs.edit().putInt("year",date.year).putInt("month",date.monthValue).putInt("day",date.dayOfMonth)
-                    .putInt("hour",hour).putInt("minute",minute).putString("city",city).putString("timezone",timeZone).apply()
+                    .putInt("hour",hour).putInt("minute",minute).putString("city",city).putString("timezone",timeZone).putBoolean("profile_complete",true).apply()
             }}
         }
         if(selected==null) NavigationBar(containerColor=Color(0xFFFFFFFF),contentColor=Gold,windowInsets=WindowInsets(0,0,0,0)) {
             listOf("خانه","کشف فال‌ها","پروفایل").forEach { label ->
                 NavigationBarItem(selected=page==label,onClick={page=label},icon={Text(if(label=="خانه")"⌂" else if(label=="کشف فال‌ها")"✧" else "◉")},label={Text(label)})
             }
+        }
+        if(showFirstRun) {
+            AlertDialog(
+                onDismissRequest={},
+                title={Text("به فال‌گشا خوش آمدی ✨",color=Gold)},
+                text={
+                    Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                        Text("برای نمایش فال‌های مرتبط با تولدت، تاریخ تولدت را ثبت کن. این اطلاعات فقط روی همین دستگاه ذخیره می‌شود.",color=Ink,lineHeight=22.sp)
+                        JalaliDateSelector("تاریخ تولد شمسی",firstRunBirth){firstRunBirth=it}
+                        OutlinedTextField(value=firstRunHour,onValueChange={firstRunHour=normalizeDigits(it).filter(Char::isDigit).take(2)},label={Text("ساعت تولد (اختیاری)")},singleLine=true)
+                        OutlinedTextField(value=firstRunMinute,onValueChange={firstRunMinute=normalizeDigits(it).filter(Char::isDigit).take(2)},label={Text("دقیقه (اختیاری)")},singleLine=true)
+                        OutlinedTextField(value=firstRunCity,onValueChange={firstRunCity=it},label={Text("شهر محل تولد (اختیاری)")},singleLine=true)
+                    }
+                },
+                confirmButton={
+                    TextButton(onClick={
+                        val h=firstRunHour.toIntOrNull() ?: 12
+                        val m=firstRunMinute.toIntOrNull() ?: 0
+                        if(h in 0..23 && m in 0..59) {
+                            birth=firstRunBirth;birthHour=h.toString();birthMinute=m.toString();birthCity=firstRunCity.trim()
+                            prefs.edit().putInt("year",birth.year).putInt("month",birth.monthValue).putInt("day",birth.dayOfMonth)
+                                .putInt("hour",h).putInt("minute",m).putString("city",birthCity)
+                                .putString("timezone",birthTimeZone).putBoolean("profile_complete",true).apply()
+                            showFirstRun=false
+                        }
+                    }) { Text("ثبت و شروع") }
+                }
+            )
         }
     }
 }
@@ -308,20 +345,57 @@ private val timezoneOptions=listOf(
 }
 
 
-@Composable private fun GregorianDateSelector(label:String,value:LocalDate?,onChange:(LocalDate)->Unit) {
-    val context=LocalContext.current
-    val lightDialogContext=ContextThemeWrapper(context,android.R.style.Theme_Material_Light_Dialog_Alert)
-    val gregorianContext=lightDialogContext.createConfigurationContext(Configuration(lightDialogContext.resources.configuration).apply { setLocale(Locale.US) })
-    val formatter=remember { DateTimeFormatter.ofPattern("dd MMMM yyyy",Locale.US) }
+@Composable private fun JalaliDateSelector(label:String,value:LocalDate?,onChange:(LocalDate)->Unit) {
+    val initial=toJalali(value ?: LocalDate.of(2000,1,1))
+    var open by remember { mutableStateOf(false) }
+    var year by remember(value) { mutableIntStateOf(initial.first) }
+    var month by remember(value) { mutableIntStateOf(initial.second) }
+    var day by remember(value) { mutableIntStateOf(initial.third) }
+    var monthMenu by remember { mutableStateOf(false) }
+    var yearMenu by remember { mutableStateOf(false) }
+    var dayMenu by remember { mutableStateOf(false) }
+    val validDays=(1..31).filter { runCatching { fromJalali(year,month,it) }.isSuccess }
+    val safeDay=day.coerceIn(1,validDays.lastOrNull() ?: 29)
     Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
         Text(label,color=Muted,fontSize=12.sp)
-        OutlinedButton(onClick={
-            val initial=value ?: LocalDate.of(2000,1,1)
-            DatePickerDialog(gregorianContext,{ _,year,month,day -> onChange(LocalDate.of(year,month+1,day)) },
-                initial.year,initial.monthValue-1,initial.dayOfMonth).show()
-        },modifier=Modifier.fillMaxWidth()) {
-            Text(value?.format(formatter) ?: "انتخاب تاریخ میلادی",color=Ink)
+        OutlinedButton(onClick={open=true},modifier=Modifier.fillMaxWidth()) {
+            Text(value?.let { jalaliText(it) } ?: "انتخاب تاریخ شمسی",color=Ink)
         }
+    }
+    if(open) {
+        AlertDialog(
+            onDismissRequest={open=false},
+            title={Text("انتخاب تاریخ تولد شمسی",color=Gold)},
+            text={
+                Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Box {
+                        OutlinedButton(onClick={yearMenu=true},modifier=Modifier.fillMaxWidth()) { Text("سال: $year  ▾") }
+                        DropdownMenu(expanded=yearMenu,onDismissRequest={yearMenu=false}) {
+                            (1300..toJalali(LocalDate.now()).first).toList().asReversed().forEach { y ->
+                                DropdownMenuItem(text={Text(y.toString())},onClick={year=y;day=day.coerceAtMost(29);yearMenu=false})
+                            }
+                        }
+                    }
+                    Box {
+                        OutlinedButton(onClick={monthMenu=true},modifier=Modifier.fillMaxWidth()) { Text("ماه: ${persianMonths[month-1]}  ▾") }
+                        DropdownMenu(expanded=monthMenu,onDismissRequest={monthMenu=false}) {
+                            persianMonths.forEachIndexed { index,name ->
+                                DropdownMenuItem(text={Text(name)},onClick={month=index+1;day=day.coerceAtMost(29);monthMenu=false})
+                            }
+                        }
+                    }
+                    Box {
+                        OutlinedButton(onClick={dayMenu=true},modifier=Modifier.fillMaxWidth()) { Text("روز: $safeDay  ▾") }
+                        DropdownMenu(expanded=dayMenu,onDismissRequest={dayMenu=false}) {
+                            validDays.forEach { d -> DropdownMenuItem(text={Text(d.toString())},onClick={day=d;dayMenu=false}) }
+                        }
+                    }
+                    Text("تاریخ انتخاب‌شده: $safeDay ${persianMonths[month-1]} $year",color=Muted,fontSize=12.sp)
+                }
+            },
+            confirmButton={TextButton(onClick={runCatching { fromJalali(year,month,safeDay) }.onSuccess(onChange);open=false}) { Text("تأیید") }},
+            dismissButton={TextButton(onClick={open=false}) { Text("انصراف") }}
+        )
     }
 }
 @Composable private fun Profile(
@@ -342,7 +416,7 @@ private val timezoneOptions=listOf(
         Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Text("تاریخ تولد",color=Gold,fontWeight=FontWeight.SemiBold)
-                GregorianDateSelector("تاریخ میلادی تولد",selectedBirth) { selectedBirth=it;saved=false }
+                JalaliDateSelector("تاریخ تولد شمسی",selectedBirth) { selectedBirth=it;saved=false }
                 Text("ساعت تولد (در صورت اطلاع)",color=Gold,fontWeight=FontWeight.SemiBold)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value=hourText,onValueChange={hourText=normalizeDigits(it).filter(Char::isDigit).take(2);saved=false},label={Text("ساعت ۰ تا ۲۳")},modifier=Modifier.weight(1f),singleLine=true)
@@ -380,7 +454,7 @@ private val timezoneOptions=listOf(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("تاریخ تولد را با تقویم میلادی انتخاب کن. برای محاسبه موقعیت سیارات، منطقه زمانی تولد هم ثبت می‌شود. برای طالع صعودی و خانه‌ها، مختصات دقیق شهر تولد نیز لازم است.",color=Color(0xFF6D6675),fontSize=11.sp,lineHeight=19.sp,textAlign=TextAlign.Center)
+        Text("تاریخ تولد را با تقویم شمسی انتخاب کن. برای محاسبه موقعیت سیارات، منطقه زمانی تولد هم ثبت می‌شود. برای طالع صعودی و خانه‌ها، مختصات دقیق شهر تولد نیز لازم است.",color=Color(0xFF6D6675),fontSize=11.sp,lineHeight=19.sp,textAlign=TextAlign.Center)
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -430,19 +504,19 @@ private data class CompatibilityResult(
                 }
                 Text("نفر اول",color=Gold,fontWeight=FontWeight.Bold)
                 GenderSelector("جنسیت نفر اول",firstGender){firstGender=it;result=null}
-                GregorianDateSelector("تاریخ تولد نفر اول",firstBirth) { firstBirth=it;result=null }
+                JalaliDateSelector("تاریخ تولد شمسی نفر اول",firstBirth) { firstBirth=it;result=null }
                 TextButton(onClick={firstBirth=defaultBirth;result=null}) { Text("استفاده از تاریخ تولد پروفایل",color=Gold) }
                 Divider(color=Color(0xFFD8CCBA))
                 Text("نفر دوم",color=Gold,fontWeight=FontWeight.Bold)
                 GenderSelector("جنسیت نفر دوم",secondGender){secondGender=it;result=null}
-                GregorianDateSelector("تاریخ تولد نفر دوم",secondBirth) { secondBirth=it;result=null }
+                JalaliDateSelector("تاریخ تولد شمسی نفر دوم",secondBirth) { secondBirth=it;result=null }
                 if(error.isNotBlank()) Text(error,color=Color(0xFFB3261E),fontSize=12.sp)
                 Button(onClick={
                     val parsed=runCatching {
                         require(secondBirth!=null) { "تاریخ نفر دوم را انتخاب کن" }
                         Pair(firstBirth,secondBirth!!)
                     }
-                    if(parsed.isFailure) error="تاریخ میلادی هر دو نفر را انتخاب کن."
+                    if(parsed.isFailure) error="تاریخ شمسی هر دو نفر را انتخاب کن."
                     else {
                         val firstDate=parsed.getOrThrow().first
                         val secondDate=parsed.getOrThrow().second
