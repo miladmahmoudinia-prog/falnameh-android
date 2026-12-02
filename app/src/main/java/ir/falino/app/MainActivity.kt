@@ -89,8 +89,10 @@ private val tarot=listOf("احمق 🃏 — آغاز یک مسیر تازه؛ ب
             Column(Modifier.weight(1f)){Text("فالینو",color=Gold,fontSize=28.sp,fontWeight=FontWeight.Bold);Text("جهانی از نشانه‌ها، برای شناخت بهتر خودت",color=Color(0xFFB8B2D0),fontSize=11.sp)}
             Text("✦",color=Gold,fontSize=32.sp)
         }
-        if(selected!=null) Detail(selected!!,sign,birth,today){selected=null}
-        else when(page) {"خانه"->Home(sign,birth,today){selected=it};"کشف فال‌ها"->Explore{selected=it};else->Profile(birth,{birth=it},sign)}
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if(selected!=null) Detail(selected!!,sign,birth,today){selected=null}
+            else when(page) {"خانه"->Home(sign,birth,today){selected=it};"کشف فال‌ها"->Explore{selected=it};else->Profile(birth,{birth=it},sign)}
+        }
         if(selected==null) NavigationBar(containerColor=Color(0xFF101226),contentColor=Gold) {
             listOf("خانه","کشف فال‌ها","پروفایل").forEach { label ->
                 NavigationBarItem(selected=page==label,onClick={page=label},icon={Text(if(label=="خانه")"⌂" else if(label=="کشف فال‌ها")"✧" else "◉")},label={Text(label)})
@@ -99,7 +101,7 @@ private val tarot=listOf("احمق 🃏 — آغاز یک مسیر تازه؛ ب
     }
 }
 @Composable private fun Home(sign:Zodiac,birth:LocalDate,today:LocalDate,open:(String)->Unit) {
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp)) {
         Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(24.dp)) {
             Column(Modifier.padding(20.dp)) {
                 Text("✧  پیام امروز تو",color=Gold);Spacer(Modifier.height(10.dp))
@@ -119,13 +121,13 @@ private val tarot=listOf("احمق 🃏 — آغاز یک مسیر تازه؛ ب
     }
 }
 @Composable private fun Explore(open:(String)->Unit) {
-    LazyColumn(Modifier.weight(1f).padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
         item{Text("همه ابزارهای فالینو",fontSize=21.sp,fontWeight=FontWeight.Bold);Text("بخشی را انتخاب کن",color=Color.LightGray)}
         items(features){f->FeatureTile(f,Modifier.fillMaxWidth()){open(f.title)}}
     }
 }
 @Composable private fun Profile(date:LocalDate,change:(LocalDate)->Unit,sign:Zodiac) {
-    Column(Modifier.weight(1f).fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
         Text("پروفایل تولد",fontSize=22.sp,fontWeight=FontWeight.Bold);Text("تاریخ نمونه؛ با دکمه‌ها تغییرش بده",color=Color.LightGray)
         Spacer(Modifier.height(20.dp));Text("%04d/%02d/%02d".format(date.year,date.monthValue,date.dayOfMonth),color=Gold,fontSize=26.sp)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={change(date.minusDays(1))}){Text("روز قبل")};OutlinedButton(onClick={change(date.plusDays(1))}){Text("روز بعد")}}
@@ -135,7 +137,7 @@ private val tarot=listOf("احمق 🃏 — آغاز یک مسیر تازه؛ ب
     }
 }
 @Composable private fun Detail(title:String,sign:Zodiac,birth:LocalDate,today:LocalDate,back:()->Unit) {
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(18.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         TextButton(onClick=back){Text("→ بازگشت",color=Gold)}
         val body=when(title) {
             "فال روزانه"->messages[Math.floorMod(today.toEpochDay().toInt()+zodiac.indexOf(sign)*13,messages.size)]+"\n\nدر کار و تصمیم‌ها کیفیت را به سرعت ترجیح بده. در روابط، شنیدن فعال می‌تواند نتیجه بهتری از پاسخ فوری داشته باشد."
