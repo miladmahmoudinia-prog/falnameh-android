@@ -1,6 +1,7 @@
 package ir.falino.app
 
 import android.os.Bundle
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
@@ -82,7 +84,12 @@ private val tarot=listOf("احمق 🃏 — آغاز یک مسیر تازه؛ ب
 @Composable private fun FalinoApp() {
     var page by remember { mutableStateOf("خانه") }
     var selected by remember { mutableStateOf<String?>(null) }
-    var birth by remember { mutableStateOf(LocalDate.of(2000,1,1)) }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("falino_profile", Context.MODE_PRIVATE) }
+    var birth by remember { mutableStateOf(runCatching { LocalDate.of(prefs.getInt("year",2000),prefs.getInt("month",1),prefs.getInt("day",1)) }.getOrDefault(LocalDate.of(2000,1,1))) }
+    var birthHour by remember { mutableStateOf(prefs.getInt("hour",12).toString()) }
+    var birthMinute by remember { mutableStateOf(prefs.getInt("minute",0).toString()) }
+    var birthCity by remember { mutableStateOf(prefs.getString("city","") ?: "") }
     val sign=signFor(birth); val today=LocalDate.now()
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17132E),Night,Color(0xFF080A17))))) {
         Row(Modifier.fillMaxWidth().padding(20.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -91,7 +98,11 @@ private val tarot=listOf("احمق 🃏 — آغاز یک مسیر تازه؛ ب
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if(selected!=null) Detail(selected!!,sign,birth,today){selected=null}
-            else when(page) {"خانه"->Home(sign,birth,today){selected=it};"کشف فال‌ها"->Explore{selected=it};else->Profile(birth,{birth=it},sign)}
+            else when(page) {"خانه"->Home(sign,birth,today){selected=it};"کشف فال‌ها"->Explore{selected=it};else->Profile(birth,birthHour,birthMinute,birthCity,sign) { date,hour,minute,city ->
+                birth=date; birthHour=hour.toString(); birthMinute=minute.toString(); birthCity=city
+                prefs.edit().putInt("year",date.year).putInt("month",date.monthValue).putInt("day",date.dayOfMonth)
+                    .putInt("hour",hour).putInt("minute",minute).putString("city",city).apply()
+            }}
         }
         if(selected==null) NavigationBar(containerColor=Color(0xFF101226),contentColor=Gold) {
             listOf("خانه","کشف فال‌ها","پروفایل").forEach { label ->
@@ -126,14 +137,68 @@ private val tarot=listOf("احمق 🃏 — آغاز یک مسیر تازه؛ ب
         items(features){f->FeatureTile(f,Modifier.fillMaxWidth()){open(f.title)}}
     }
 }
-@Composable private fun Profile(date:LocalDate,change:(LocalDate)->Unit,sign:Zodiac) {
-    Column(Modifier.fillMaxSize().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-        Text("پروفایل تولد",fontSize=22.sp,fontWeight=FontWeight.Bold);Text("تاریخ نمونه؛ با دکمه‌ها تغییرش بده",color=Color.LightGray)
-        Spacer(Modifier.height(20.dp));Text("%04d/%02d/%02d".format(date.year,date.monthValue,date.dayOfMonth),color=Gold,fontSize=26.sp)
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={change(date.minusDays(1))}){Text("روز قبل")};OutlinedButton(onClick={change(date.plusDays(1))}){Text("روز بعد")}}
-        Spacer(Modifier.height(20.dp));Tile(sign.symbol+" "+sign.name,"عنصر "+sign.element,Modifier.fillMaxWidth()){};Spacer(Modifier.height(10.dp))
-        Tile(animalFor(date.year),"حیوان سال تخمینی",Modifier.fillMaxWidth()){}
-        Text("برای تولدهای ژانویه و فوریه باید تاریخ سال نوی چینی بررسی شود.",color=Color.LightGray,textAlign=TextAlign.Center,modifier=Modifier.padding(18.dp))
+@Composable private fun Profile(
+    date:LocalDate, hour:String, minute:String, city:String, sign:Zodiac,
+    save:(LocalDate,Int,Int,String)->Unit
+) {
+    var yearText by remember(date) { mutableStateOf(date.year.toString()) }
+    var monthText by remember(date) { mutableStateOf(date.monthValue.toString()) }
+    var dayText by remember(date) { mutableStateOf(date.dayOfMonth.toString()) }
+    var hourText by remember(hour) { mutableStateOf(hour) }
+    var minuteText by remember(minute) { mutableStateOf(minute) }
+    var cityText by remember(city) { mutableStateOf(city) }
+    var error by remember { mutableStateOf("") }
+    var saved by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+        Text("پروفایل تولد",fontSize=22.sp,fontWeight=FontWeight.Bold,color=Gold)
+        Text("اطلاعات تولدت را وارد کن تا بخش‌های فالینو شخصی‌سازی شوند.",color=Color.LightGray,textAlign=TextAlign.Center)
+        Spacer(Modifier.height(18.dp))
+        Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Text("تاریخ تولد میلادی",color=Gold,fontWeight=FontWeight.SemiBold)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value=yearText,onValueChange={yearText=it.filter(Char::isDigit).take(4);saved=false},label={Text("سال")},modifier=Modifier.weight(1.2f),singleLine=true)
+                    OutlinedTextField(value=monthText,onValueChange={monthText=it.filter(Char::isDigit).take(2);saved=false},label={Text("ماه")},modifier=Modifier.weight(1f),singleLine=true)
+                    OutlinedTextField(value=dayText,onValueChange={dayText=it.filter(Char::isDigit).take(2);saved=false},label={Text("روز")},modifier=Modifier.weight(1f),singleLine=true)
+                }
+                Text("ساعت تولد (در صورت اطلاع)",color=Gold,fontWeight=FontWeight.SemiBold)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value=hourText,onValueChange={hourText=it.filter(Char::isDigit).take(2);saved=false},label={Text("ساعت ۰ تا ۲۳")},modifier=Modifier.weight(1f),singleLine=true)
+                    OutlinedTextField(value=minuteText,onValueChange={minuteText=it.filter(Char::isDigit).take(2);saved=false},label={Text("دقیقه ۰ تا ۵۹")},modifier=Modifier.weight(1f),singleLine=true)
+                }
+                OutlinedTextField(value=cityText,onValueChange={cityText=it; saved=false},label={Text("شهر محل تولد")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                if(error.isNotBlank()) Text(error,color=Color(0xFFFF8B8B),fontSize=12.sp)
+                if(saved) Text("اطلاعات تولد ذخیره شد ✓",color=Gold,fontSize=13.sp)
+                Button(onClick={
+                    val parsed=runCatching {
+                        val d=LocalDate.of(yearText.toInt(),monthText.toInt(),dayText.toInt())
+                        val h=hourText.ifBlank { "12" }.toInt()
+                        val min=minuteText.ifBlank { "0" }.toInt()
+                        require(h in 0..23 && min in 0..59)
+                        Triple(d,h,min)
+                    }
+                    if(parsed.isSuccess) {
+                        val v=parsed.getOrThrow(); save(v.first,v.second,v.third,cityText.trim())
+                        error=""; saved=true
+                    } else { error="تاریخ یا ساعت واردشده معتبر نیست؛ نمونه تاریخ: 1998 / 07 / 21" }
+                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6D55A8))) { Text("ذخیره اطلاعات تولد") }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text("نمای کلی طالع تو",color=Gold,fontWeight=FontWeight.Bold,fontSize=17.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(sign.symbol+"  نشان خورشیدی: "+sign.name,fontSize=16.sp)
+                Text("عنصر: "+sign.element+"  |  ویژگی نمادین: "+sign.traits,color=Color(0xFFD0CBE1),fontSize=13.sp,lineHeight=22.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("حیوان سال تخمینی: "+animalFor(date.year),color=Gold)
+                Text("شهر تولد: "+if(city.isBlank()) "ثبت نشده" else city,color=Color.LightGray,fontSize=12.sp)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("در این نسخه تاریخ به میلادی ثبت می‌شود. برای چارت دقیق سیارات و طالع صعودی، تبدیل منطقه زمانی و مختصات شهر نیز لازم است.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp,textAlign=TextAlign.Center)
+        Spacer(Modifier.height(24.dp))
     }
 }
 @Composable private fun Detail(title:String,sign:Zodiac,birth:LocalDate,today:LocalDate,back:()->Unit) {
