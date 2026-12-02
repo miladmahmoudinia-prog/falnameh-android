@@ -3,6 +3,7 @@ package ir.falino.app
 import android.os.Bundle
 import android.app.DatePickerDialog
 import android.content.res.Configuration
+import android.view.ContextThemeWrapper
 import android.icu.util.Calendar as IcuCalendar
 import android.icu.util.TimeZone as IcuTimeZone
 import android.icu.util.ULocale
@@ -165,7 +166,7 @@ internal fun calculatePlanetPositions(date:LocalDate,hour:Int,minute:Int,timeZon
 private val messages=listOf("امروز فرصتی برای دیدن یک مسیر تازه داری؛ پیش از تصمیم، جزئیات را بررسی کن.","یک گفت‌وگوی صادقانه می‌تواند سوءتفاهمی قدیمی را کم‌رنگ کند.","به جای عجله، یک قدم کوچک اما پیوسته بردار؛ استمرار امروز ارزشمند است.","در کارهایت انعطاف داشته باش؛ شاید بهترین راه‌حل از جایی غیرمنتظره برسد.","برای خودت زمانی کنار بگذار و انرژی‌ات را متعادل کن.")
 private data class Feature(val title:String,val sub:String,val emoji:String)
 private val features=listOf(
-    Feature("فال روزانه","پیام امروز ستاره‌ها","☀️"),Feature("فال ماهانه","نگاهی به ماه پیش رو","🌙"),Feature("فال سالانه","چشم‌انداز سال","✨"),
+    Feature("فال روزانه","پیام امروز ستاره‌ها","☀️"),Feature("فال ماهانه","۱۲ ماه شمسی؛ تعبیر جداگانه","🌙"),Feature("فال سالانه","۱۲ حیوان سال چینی","✨"),
     Feature("ماه و تقویم قمری","فاز و روشنایی ماه","🌘"),Feature("حیوان سال","طالع‌بینی دوازده‌گانه","🐉"),Feature("چارت تولد","نقشه نمادین آسمان","🪐"),
     Feature("سازگاری دو نفر","تحلیل نمادین رابطه دو نفر","💞"),Feature("فال تاروت","یک کارت برای تأمل","🃏"),Feature("فال حافظ","غزل، معنی و تعبیر نیت","📜"),
     Feature("فال عشق","نگاهی به رابطه","💗"),Feature("فال شانس","عدد و رنگ نمادین","🍀"),Feature("پروفایل تولد","اطلاعات شخصی تو","👤")
@@ -309,7 +310,8 @@ private val timezoneOptions=listOf(
 
 @Composable private fun GregorianDateSelector(label:String,value:LocalDate?,onChange:(LocalDate)->Unit) {
     val context=LocalContext.current
-    val gregorianContext=context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.US) })
+    val lightDialogContext=ContextThemeWrapper(context,android.R.style.Theme_Material_Light_Dialog_Alert)
+    val gregorianContext=lightDialogContext.createConfigurationContext(Configuration(lightDialogContext.resources.configuration).apply { setLocale(Locale.US) })
     val formatter=remember { DateTimeFormatter.ofPattern("dd MMMM yyyy",Locale.US) }
     Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
         Text(label,color=Muted,fontSize=12.sp)
