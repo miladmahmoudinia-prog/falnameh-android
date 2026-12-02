@@ -82,56 +82,21 @@ private val features=listOf(
     Feature("فال عشق","نگاهی به رابطه","💗"),Feature("فال شانس","عدد و رنگ نمادین","🍀"),Feature("پروفایل تولد","اطلاعات شخصی تو","👤")
 )
 
-private data class HafezPoem(val title:String,val verses:String,val meaning:String,val omen:String)
-private val hafezPoems=listOf(
-HafezPoem("غزل ۱ · الا یا ایها الساقی","""الا یا ایها الساقی ادر کاسا و ناولها
-که عشق آسان نمود اول ولی افتاد مشکل‌ها
-
-به بوی نافه‌ای کآخر صبا زان طره بگشاید
-ز تاب جعد مشکینش چه خون افتاد در دل‌ها
-
-مرا در منزل جانان چه امن عیش چون هر دم
-جرس فریاد می‌دارد که بربندید محمل‌ها
-
-به می سجاده رنگین کن گرت پیر مغان گوید
-که سالک بی‌خبر نبود ز راه و رسم منزل‌ها
-
-شب تاریک و بیم موج و گردابی چنین هایل
-کجا دانند حال ما سبکباران ساحل‌ها
-
-همه کارم ز خودکامی به بدنامی کشید آخر
-نهان کی ماند آن رازی کزو سازند محفل‌ها
-
-حضوری گر همی خواهی از او غایب مشو حافظ
-متی ما تلق من تهوی دع الدنیا و اهملها""",
-"این غزل از دشواری راه عشق و ناپایداری شرایط می‌گوید. راهی که آسان به نظر می‌رسد ممکن است پیچیدگی‌هایی داشته باشد و برای عبور از آن به صبر و آگاهی نیاز است.",
-"اگر برای خواسته‌ای نیت کرده‌ای، ناامید نشو؛ اما انتظار نداشته باش همه‌چیز بی‌دردسر پیش برود. با صداقت و دوراندیشی ادامه بده و شتاب‌زده تصمیم نگیر."),
-HafezPoem("غزل ۲ · صلاح کار کجا","""صلاح کار کجا و من خراب کجا؟
-ببین تفاوت ره کز کجاست تا به کجا
-
-دلم ز صومعه بگرفت و خرقه سالوس
-کجاست دیر مغان و شراب ناب کجا؟
-
-چه نسبت است به رندی صلاح و تقوا را؟
-سماع وعظ کجا نغمه رباب کجا؟
-
-ز روی دوست دل دشمنان چه دریابد؟
-چراغ مرده کجا شمع آفتاب کجا؟
-
-چو کحل بینش ما خاک آستان شماست
-کجا رویم بفرما ازین جناب کجا
-
-مبین به سیب زنخدان که چاه در راه است
-کجا همی‌روی ای دل بدین شتاب کجا؟
-
-بشد که یاد خوشش باد روزگار وصال
-خود آن کرشمه کجا رفت و آن عتاب کجا؟
-
-قرار و خواب ز حافظ طمع مدار ای دوست
-قرار چیست صبوری کدام و خواب کجا؟""",
-"حافظ در این غزل از فاصله میان ظاهر و حقیقت، دلزدگی از دورویی و بی‌قراری عاشقانه می‌گوید. شعر دعوتی است به صداقت با خود و پرهیز از قضاوت سطحی و شتاب‌زدگی.",
-"در موضوعی که نیت کرده‌ای، ظاهر ماجرا همه حقیقت نیست. با خودت روراست باش، فریب وعده‌های پرزرق‌وبرق را نخور و پیش از انتخاب، پیامدهای راهت را بسنج.")
-)
+private data class HafezPoem(val title:String,val verses:String,val meaning:String,val source:String)
+private fun loadHafezPoems(context:Context):List<HafezPoem> = runCatching {
+    val json=context.assets.open("hafez_ghazals.json").bufferedReader().use { it.readText() }
+    val array=org.json.JSONObject(json).getJSONArray("poems")
+    (0 until array.length()).mapNotNull { i ->
+        val item=array.getJSONObject(i)
+        val verses=item.optString("text").trim()
+        if(verses.isBlank()) null else HafezPoem(
+            title=item.optString("title","غزل حافظ"),
+            verses=verses,
+            meaning=item.optString("summary",""),
+            source=item.optString("source","https://ganjoor.net")
+        )
+    }
+}.getOrDefault(emptyList())
 
 private val tarot=listOf(
     "احمق 🃏 — آغاز تازه؛ با ذهنی باز قدم اول را بردار.",
@@ -374,6 +339,8 @@ private val tarot=listOf(
 }
 
 @Composable private fun HafezContent() {
+    val context=LocalContext.current
+    val poems=remember(context) { loadHafezPoems(context) }
     var chosen by remember { mutableStateOf<HafezPoem?>(null) }
     val haptic=LocalHapticFeedback.current
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
@@ -382,12 +349,19 @@ private val tarot=listOf(
                 Text("فال حافظ با نیت تو",color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold)
                 Text("چند لحظه آرام باش، نیت کن و انگشتت را روی مهر حافظ بگذار.",color=Color(0xFFD0CBE1),textAlign=TextAlign.Center,fontSize=13.sp,lineHeight=22.sp)
                 Spacer(Modifier.height(16.dp))
-                Card(modifier=Modifier.size(154.dp).clickable { haptic.performHapticFeedback(HapticFeedbackType.LongPress); chosen=hafezPoems.random() },colors=CardDefaults.cardColors(containerColor=Color(0xFF382B58)),shape=RoundedCornerShape(100.dp)) {
+                Card(modifier=Modifier.size(154.dp).clickable {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    chosen=poems.randomOrNull()
+                },colors=CardDefaults.cardColors(containerColor=Color(0xFF382B58)),shape=RoundedCornerShape(100.dp)) {
                     Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
-                        Column(horizontalAlignment=Alignment.CenterHorizontally) { Text("☝",fontSize=36.sp); Text("مهر حافظ",color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp); Text("برای گرفتن فال لمس کن",color=Color.White,fontSize=10.sp) }
+                        Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                            Text("☝",fontSize=36.sp)
+                            Text("مهر حافظ",color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp)
+                            Text("برای گرفتن فال لمس کن",color=Color.White,fontSize=10.sp)
+                        }
                     }
                 }
-                Text("با هر بار لمس، یک غزل به‌صورت تصادفی انتخاب می‌شود.",color=Color(0xFFAAA4C1),fontSize=11.sp)
+                Text(if(poems.isEmpty()) "مجموعه شعر در دسترس نیست؛ لطفاً برنامه را به‌روزرسانی کن." else "از میان ${poems.size} غزل ذخیره‌شده، یکی به‌صورت تصادفی انتخاب می‌شود.",color=Color(0xFFAAA4C1),fontSize=11.sp)
             }
         }
         chosen?.let { poem ->
@@ -397,10 +371,10 @@ private val tarot=listOf(
                     Text(poem.verses,color=Color(0xFFF0EDFA),fontSize=14.sp,lineHeight=29.sp)
                     Divider(color=Color(0xFF51466F))
                     Text("معنی و مفهوم غزل",color=Gold,fontWeight=FontWeight.Bold)
-                    Text(poem.meaning,color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
+                    Text(if(poem.meaning.isBlank()) "برای این غزل هنوز خلاصهٔ معنایی ثبت نشده است." else poem.meaning,color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
                     Text("تعبیر فال",color=Gold,fontWeight=FontWeight.Bold)
-                    Text(poem.omen,color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
-                    Text("متن شعر بر پایه نسخه‌های منتشرشده دیوان حافظ؛ برداشت و تعبیر، توضیحی و غیرقطعی است.",color=Color(0xFFAAA4C1),fontSize=10.sp)
+                    Text("این غزل را با نیت خودت و مضمون‌هایش بخوان. تعبیر آن قطعی یا پیش‌گویی آینده نیست؛ از شعر برای تأمل در خواسته‌ها و انتخاب‌هایت الهام بگیر.",color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
+                    Text("منبع متن: گنجور · ${poem.source}",color=Color(0xFFAAA4C1),fontSize=10.sp)
                     TextButton(onClick={chosen=null}) { Text("گرفتن فال تازه",color=Gold) }
                 }
             }
