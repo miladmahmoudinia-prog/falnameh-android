@@ -26,7 +26,7 @@ class HafezCorpusTest {
             .map { it.groupValues[1] }
             .toList()
 
-        assertTrue("At least 50 Hafez ghazals should be bundled", ids.size >= 50)
+        assertTrue("At least 50 Hafez ghazals should be bundled", ids.size >= 100)
         assertEquals("Every poem id must be unique", ids.size, ids.toSet().size)
         assertEquals("Every poem must include one text field", ids.size, texts.size)
         assertTrue("Every poem should contain substantial verse text", texts.all { it.length > 100 })
