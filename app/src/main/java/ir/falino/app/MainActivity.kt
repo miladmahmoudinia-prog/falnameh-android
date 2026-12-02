@@ -213,6 +213,65 @@ private val tarot=listOf(
     "داوری 📯 — بازنگری گذشته و پاسخ‌گویی به ندای درون.",
     "جهان 🌍 — تکمیل یک چرخه و آمادگی برای مرحله بعد."
 )
+private val tarotRanks=listOf("آس","دو","سه","چهار","پنج","شش","هفت","هشت","نه","ده","سرباز","شوالیه","ملکه","شاه")
+private val tarotRankMeanings=listOf(
+    "شروع، امکان تازه و فرصتی برای کاشتن یک بذر نو",
+    "دوگانگی، انتخاب و نیاز به ایجاد تعادل",
+    "همکاری، رشد تدریجی و آشکارشدن نخستین نتیجه‌ها",
+    "ثبات، ساختن پایه و گاهی نیاز به مکث",
+    "چالش، تغییر ناخواسته و یادگیری از اصطکاک",
+    "هماهنگی، کمک متقابل و عبور آرام‌تر از تنش",
+    "آزمون صبر، ارزیابی مسیر و حفظ تمرکز",
+    "حرکت، تمرین و پیشرفت با تلاش پیوسته",
+    "بلوغ یک تجربه، استقلال و نزدیک‌شدن به نتیجه",
+    "پایان یک چرخه، جمع‌بندی و آماده‌شدن برای مرحله بعد",
+    "پیام یا فرصت تازه و کنجکاوی برای یادگیری",
+    "حرکت هدفمند، پیگیری و پیش‌بردن یک تصمیم",
+    "درک عاطفی، شهود و مراقبت همراه با مرزبندی",
+    "مسئولیت‌پذیری، مدیریت و تصمیم‌گیری پخته"
+)
+private val tarotSuits=listOf(
+    "چوب‌دست‌ها" to "انرژی، انگیزه، خلاقیت و شروع پروژه‌ها",
+    "جام‌ها" to "احساسات، رابطه‌ها، همدلی و دنیای درون",
+    "شمشیرها" to "فکر، گفت‌وگو، حقیقت و تصمیم‌های دشوار",
+    "سکه‌ها" to "کار، پول، مهارت و ساختن امنیت مادی"
+)
+private val tarotDeck=tarot+tarotSuits.flatMap { (suit,theme) ->
+    tarotRanks.mapIndexed { index,rank -> "$rank $suit — ${tarotRankMeanings[index]}؛ در موضوع $theme." }
+}
+
+
+
+@Composable private fun TarotContent() {
+    var spread by remember { mutableIntStateOf(1) }
+    var drawn by remember { mutableStateOf<List<String>>(emptyList()) }
+    val positions=if(spread==1) listOf("پیام اکنون") else listOf("گذشته و ریشه موضوع","اکنون و وضعیت فعلی","مسیر پیش رو و پیشنهاد")
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFEDE5D8)),shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                Text("فال تاروت",color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold)
+                Text("از میان ۷۸ کارت آرکانای کبیر و صغیر انتخاب کن. نیتت را در ذهن نگه دار و چیدمان را بزن.",color=Ink,lineHeight=22.sp)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected=spread==1,onClick={spread=1;drawn=emptyList()},label={Text("تک‌کارت")})
+                    FilterChip(selected=spread==3,onClick={spread=3;drawn=emptyList()},label={Text("سه‌کارتی")})
+                }
+                Button(onClick={drawn=tarotDeck.shuffled().take(spread)},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF7955A6))) {
+                    Text(if(spread==1) "انتخاب کارت من" else "گرفتن چیدمان سه‌کارتی")
+                }
+            }
+        }
+        drawn.forEachIndexed { index,card ->
+            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text(positions.getOrElse(index){"کارت ${index+1}"},color=Gold,fontWeight=FontWeight.Bold)
+                    Text(card.substringBefore(" — "),fontSize=18.sp,fontWeight=FontWeight.Bold,color=Ink)
+                    Text(card.substringAfter(" — "),color=Ink,fontSize=14.sp,lineHeight=24.sp)
+                }
+            }
+        }
+        Text("تاروت ابزار پیش‌بینی علمی نیست؛ این برداشت‌ها برای سرگرمی و تأمل شخصی‌اند و جایگزین تصمیم‌گیری آگاهانه نمی‌شوند.",color=Muted,fontSize=11.sp,lineHeight=18.sp)
+    }
+}
 
 @Composable private fun FalgoshaApp() {
     var page by remember { mutableStateOf("خانه") }
@@ -705,7 +764,7 @@ FortuneProfile("خوک","سال بهره‌بردن از دستاوردها، س
             "فال ماهانه","فال سالانه" -> ForecastContent(title,birth)
             "سازگاری دو نفر" -> CompatibilityContent(birth)
             "چارت تولد" -> BirthChartContent(birth,birthHour,birthMinute,birthCity,birthTimeZone)
-            "فال حافظ" -> HafezContent()
+            "فال حافظ" -> HafezContent()\n            "فال تاروت" -> TarotContent()
             else -> Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFFFFFFF)),shape=RoundedCornerShape(22.dp)){Column(Modifier.padding(20.dp)){Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(14.dp));Text(body,color=Color(0xFF302B3D),fontSize=15.sp,lineHeight=28.sp)}}
         }
     }
