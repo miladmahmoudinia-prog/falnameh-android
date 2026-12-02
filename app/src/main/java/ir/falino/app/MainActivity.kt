@@ -14,6 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -79,6 +81,58 @@ private val features=listOf(
     Feature("سازگاری دو نفر","هماهنگی ماه‌های تولد","💞"),Feature("فال تاروت","یک کارت برای تأمل","🃏"),Feature("فال حافظ","یک نیت و یک پیام","📜"),
     Feature("فال عشق","نگاهی به رابطه","💗"),Feature("فال شانس","عدد و رنگ نمادین","🍀"),Feature("پروفایل تولد","اطلاعات شخصی تو","👤")
 )
+
+private data class HafezPoem(val title:String,val verses:String,val meaning:String,val omen:String)
+private val hafezPoems=listOf(
+HafezPoem("غزل ۱ · الا یا ایها الساقی","""الا یا ایها الساقی ادر کاسا و ناولها
+که عشق آسان نمود اول ولی افتاد مشکل‌ها
+
+به بوی نافه‌ای کآخر صبا زان طره بگشاید
+ز تاب جعد مشکینش چه خون افتاد در دل‌ها
+
+مرا در منزل جانان چه امن عیش چون هر دم
+جرس فریاد می‌دارد که بربندید محمل‌ها
+
+به می سجاده رنگین کن گرت پیر مغان گوید
+که سالک بی‌خبر نبود ز راه و رسم منزل‌ها
+
+شب تاریک و بیم موج و گردابی چنین هایل
+کجا دانند حال ما سبکباران ساحل‌ها
+
+همه کارم ز خودکامی به بدنامی کشید آخر
+نهان کی ماند آن رازی کزو سازند محفل‌ها
+
+حضوری گر همی خواهی از او غایب مشو حافظ
+متی ما تلق من تهوی دع الدنیا و اهملها""",
+"این غزل از دشواری راه عشق و ناپایداری شرایط می‌گوید. راهی که آسان به نظر می‌رسد ممکن است پیچیدگی‌هایی داشته باشد و برای عبور از آن به صبر و آگاهی نیاز است.",
+"اگر برای خواسته‌ای نیت کرده‌ای، ناامید نشو؛ اما انتظار نداشته باش همه‌چیز بی‌دردسر پیش برود. با صداقت و دوراندیشی ادامه بده و شتاب‌زده تصمیم نگیر."),
+HafezPoem("غزل ۲ · صلاح کار کجا","""صلاح کار کجا و من خراب کجا؟
+ببین تفاوت ره کز کجاست تا به کجا
+
+دلم ز صومعه بگرفت و خرقه سالوس
+کجاست دیر مغان و شراب ناب کجا؟
+
+چه نسبت است به رندی صلاح و تقوا را؟
+سماع وعظ کجا نغمه رباب کجا؟
+
+ز روی دوست دل دشمنان چه دریابد؟
+چراغ مرده کجا شمع آفتاب کجا؟
+
+چو کحل بینش ما خاک آستان شماست
+کجا رویم بفرما ازین جناب کجا
+
+مبین به سیب زنخدان که چاه در راه است
+کجا همی‌روی ای دل بدین شتاب کجا؟
+
+بشد که یاد خوشش باد روزگار وصال
+خود آن کرشمه کجا رفت و آن عتاب کجا؟
+
+قرار و خواب ز حافظ طمع مدار ای دوست
+قرار چیست صبوری کدام و خواب کجا؟""",
+"حافظ در این غزل از فاصله میان ظاهر و حقیقت، دلزدگی از دورویی و بی‌قراری عاشقانه می‌گوید. شعر دعوتی است به صداقت با خود و پرهیز از قضاوت سطحی و شتاب‌زدگی.",
+"در موضوعی که نیت کرده‌ای، ظاهر ماجرا همه حقیقت نیست. با خودت روراست باش، فریب وعده‌های پرزرق‌وبرق را نخور و پیش از انتخاب، پیامدهای راهت را بسنج.")
+)
+
 private val tarot=listOf(
     "احمق 🃏 — آغاز تازه؛ با ذهنی باز قدم اول را بردار.",
     "جادوگر ✨ — توانایی تبدیل ایده به عمل؛ مهارت‌هایت را به کار بگیر.",
@@ -225,6 +279,8 @@ private val tarot=listOf(
     }
 }
 @Composable private fun CompatibilityContent(first:Zodiac) {
+    var relation by remember { mutableStateOf("دوست‌دختر و دوست‌پسر") }
+    var relationMenu by remember { mutableStateOf(false) }
     var year by remember { mutableStateOf("1998") }
     var month by remember { mutableStateOf("6") }
     var day by remember { mutableStateOf("15") }
@@ -233,7 +289,14 @@ private val tarot=listOf(
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("نشان اول",color=Gold,fontWeight=FontWeight.Bold)
+                Text("نوع رابطه",color=Gold,fontWeight=FontWeight.Bold)
+                Box {
+                    OutlinedButton(onClick={relationMenu=true},modifier=Modifier.fillMaxWidth()) { Text(relation+"  ▾") }
+                    DropdownMenu(expanded=relationMenu,onDismissRequest={relationMenu=false}) {
+                        listOf("زن و شوهر","نامزد","دوست‌دختر و دوست‌پسر","دو دوست","آشنایی").forEach { item -> DropdownMenuItem(text={Text(item)},onClick={relation=item;relationMenu=false;result=null}) }
+                    }
+                }
+                Text("نشان و تاریخ تولد نفر اول (پروفایل تو)",color=Gold,fontWeight=FontWeight.Bold)
                 Text(first.symbol+" "+first.name+" · عنصر "+first.element,fontSize=17.sp)
                 Text("تاریخ تولد نفر دوم را وارد کن (میلادی).",color=Color.LightGray,fontSize=12.sp)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -266,7 +329,7 @@ private val tarot=listOf(
         result?.let { r ->
             Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                    Text("نشان دوم: "+r.first.symbol+" "+r.first.name+" · "+r.first.element,color=Gold)
+                    Text(relation+" · "+first.symbol+" "+first.name+" و "+r.first.symbol+" "+r.first.name,color=Gold,textAlign=TextAlign.Center)
                     Text(r.second.toString()+"٪",fontSize=38.sp,fontWeight=FontWeight.Bold,color=Gold)
                     Text(r.third,textAlign=TextAlign.Center,lineHeight=24.sp)
                 }
@@ -302,13 +365,49 @@ private val tarot=listOf(
             "فال شانس"->"عدد نمادین امروز: "+(Math.floorMod(today.dayOfYear,9)+1)+"\nرنگ نمادین: بنفش کهکشانی\nاین موارد صرفاً برای سرگرمی‌اند."
             else->"این بخش در نسخه‌های بعدی کامل‌تر می‌شود."
         }
-        if(title=="سازگاری دو نفر") {
-            CompatibilityContent(sign)
-        } else {
-            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(22.dp)){Column(Modifier.padding(20.dp)){Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(14.dp));Text(body,color=Color(0xFFF0EDFA),fontSize=15.sp,lineHeight=28.sp)}}
+        when(title) {
+            "سازگاری دو نفر" -> CompatibilityContent(sign)
+            "فال حافظ" -> HafezContent()
+            else -> Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(22.dp)){Column(Modifier.padding(20.dp)){Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(14.dp));Text(body,color=Color(0xFFF0EDFA),fontSize=15.sp,lineHeight=28.sp)}}
         }
     }
 }
+
+@Composable private fun HafezContent() {
+    var chosen by remember { mutableStateOf<HafezPoem?>(null) }
+    val haptic=LocalHapticFeedback.current
+    Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(22.dp)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                Text("فال حافظ با نیت تو",color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold)
+                Text("چند لحظه آرام باش، نیت کن و انگشتت را روی مهر حافظ بگذار.",color=Color(0xFFD0CBE1),textAlign=TextAlign.Center,fontSize=13.sp,lineHeight=22.sp)
+                Spacer(Modifier.height(16.dp))
+                Card(modifier=Modifier.size(154.dp).clickable { haptic.performHapticFeedback(HapticFeedbackType.LongPress); chosen=hafezPoems.random() },colors=CardDefaults.cardColors(containerColor=Color(0xFF382B58)),shape=RoundedCornerShape(100.dp)) {
+                    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
+                        Column(horizontalAlignment=Alignment.CenterHorizontally) { Text("☝",fontSize=36.sp); Text("مهر حافظ",color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp); Text("برای گرفتن فال لمس کن",color=Color.White,fontSize=10.sp) }
+                    }
+                }
+                Text("با هر بار لمس، یک غزل به‌صورت تصادفی انتخاب می‌شود.",color=Color(0xFFAAA4C1),fontSize=11.sp)
+            }
+        }
+        chosen?.let { poem ->
+            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Text(poem.title,color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp)
+                    Text(poem.verses,color=Color(0xFFF0EDFA),fontSize=14.sp,lineHeight=29.sp)
+                    Divider(color=Color(0xFF51466F))
+                    Text("معنی و مفهوم غزل",color=Gold,fontWeight=FontWeight.Bold)
+                    Text(poem.meaning,color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
+                    Text("تعبیر فال",color=Gold,fontWeight=FontWeight.Bold)
+                    Text(poem.omen,color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
+                    Text("متن شعر بر پایه نسخه‌های منتشرشده دیوان حافظ؛ برداشت و تعبیر، توضیحی و غیرقطعی است.",color=Color(0xFFAAA4C1),fontSize=10.sp)
+                    TextButton(onClick={chosen=null}) { Text("گرفتن فال تازه",color=Gold) }
+                }
+            }
+        }
+    }
+}
+
 @Composable private fun Tile(title:String,sub:String,modifier:Modifier=Modifier,onClick:()->Unit) {
     Card(modifier.clickable{onClick()},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(14.dp)){Text(title,color=Gold,fontWeight=FontWeight.Bold);Spacer(Modifier.height(4.dp));Text(sub,color=Color(0xFFBDB7D4),fontSize=11.sp)}}
 }
