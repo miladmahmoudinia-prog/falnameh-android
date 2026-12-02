@@ -40,7 +40,6 @@ import java.time.ZoneOffset
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 import io.github.cosinekitty.astronomy.*
-import kotlin.random.Random
 
 private val Gold = Color(0xFF91631F)
 private val Night = Color(0xFFF5F0E6)
