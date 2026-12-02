@@ -30,8 +30,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.Locale
+import io.github.cosinekitty.astronomy.*
 import kotlin.random.Random
 
 private val Gold = Color(0xFFE7C477)
@@ -112,13 +115,47 @@ private fun signFor(d:LocalDate):Zodiac {
         (m==1&&n>=20)||(m==2&&n<=18)->10; else->11
     }; return zodiac[i]
 }
+private fun astronomyTime(date:LocalDate,hour:Int=12,minute:Int=0,timeZone:String="UTC"):Time {
+    val zone=ZoneId.of(timeZone)
+    val instant=LocalDateTime.of(date.year,date.monthValue,date.dayOfMonth,hour,minute).atZone(zone).toInstant()
+    return Time.fromMillisecondsSince1970(instant.toEpochMilli())
+}
 private fun moonAge(date:LocalDate):Double {
-    val days=date.toEpochDay()-LocalDate.of(2000,1,6).toEpochDay()
-    return ((days%29.530588853)+29.530588853)%29.530588853
+    val time=astronomyTime(date)
+    val previousNewMoon=searchMoonPhase(0.0,time,-35.0)
+    return previousNewMoon?.let { (time.ut-it.ut).coerceIn(0.0,29.530588853) }
+        ?: (moonPhase(time)/360.0*29.530588853)
 }
 private fun moonFor(date:LocalDate):String {
-    val p=moonAge(date)/29.530588853
-    return when {p<.04||p>.96->"ماه نو 🌑";p<.23->"هلال افزاینده 🌒";p<.29->"تربیع اول 🌓";p<.48->"کوژ افزاینده 🌔";p<.54->"ماه کامل 🌕";p<.73->"کوژ کاهنده 🌖";p<.79->"تربیع آخر 🌗";else->"هلال کاهنده 🌘"}
+    val phase=moonPhase(astronomyTime(date))
+    return when {
+        phase<22.5||phase>=337.5->"ماه نو 🌑"
+        phase<67.5->"هلال افزاینده 🌒"
+        phase<112.5->"تربیع اول 🌓"
+        phase<157.5->"کوژ افزاینده 🌔"
+        phase<202.5->"ماه کامل 🌕"
+        phase<247.5->"کوژ کاهنده 🌖"
+        phase<292.5->"تربیع آخر 🌗"
+        else->"هلال کاهنده 🌘"
+    }
+}
+internal data class PlanetPosition(val name:String,val sign:Zodiac,val longitude:Double,val degreeInSign:Double)
+internal fun calculatePlanetPositions(date:LocalDate,hour:Int,minute:Int,timeZone:String):List<PlanetPosition> {
+    require(hour in 0..23 && minute in 0..59)
+    val time=astronomyTime(date,hour,minute,timeZone)
+    val rotation=rotationEqjEct(time)
+    val bodies=listOf(
+        Body.Sun to "خورشید",Body.Moon to "ماه",Body.Mercury to "عطارد",
+        Body.Venus to "زهره",Body.Mars to "مریخ",Body.Jupiter to "مشتری",
+        Body.Saturn to "زحل",Body.Uranus to "اورانوس",Body.Neptune to "نپتون",
+        Body.Pluto to "پلوتو"
+    )
+    return bodies.map { (body,name) ->
+        val ecliptic=rotation.rotate(geoVector(body,time,Aberration.Corrected)).toSpherical()
+        val longitude=((ecliptic.lon%360.0)+360.0)%360.0
+        val index=(longitude/30.0).toInt().coerceIn(0,11)
+        PlanetPosition(name,zodiac[index],longitude,longitude-index*30.0)
+    }
 }
 private val messages=listOf("امروز فرصتی برای دیدن یک مسیر تازه داری؛ پیش از تصمیم، جزئیات را بررسی کن.","یک گفت‌وگوی صادقانه می‌تواند سوءتفاهمی قدیمی را کم‌رنگ کند.","به جای عجله، یک قدم کوچک اما پیوسته بردار؛ استمرار امروز ارزشمند است.","در کارهایت انعطاف داشته باش؛ شاید بهترین راه‌حل از جایی غیرمنتظره برسد.","برای خودت زمانی کنار بگذار و انرژی‌ات را متعادل کن.")
 private data class Feature(val title:String,val sub:String,val emoji:String)
