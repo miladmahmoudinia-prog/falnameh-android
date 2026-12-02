@@ -1,6 +1,9 @@
 package ir.falino.app
 
 import android.os.Bundle
+import android.icu.util.Calendar as IcuCalendar
+import android.icu.util.TimeZone as IcuTimeZone
+import android.icu.util.ULocale
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,6 +29,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlin.random.Random
 
 private val Gold = Color(0xFFE7C477)
@@ -53,6 +58,47 @@ private val zodiac=listOf(
     Zodiac("دلو","♒","هوا","نوآور، انسان‌دوست و متفاوت"), Zodiac("حوت","♓","آب","هنرمند، همدل و خیال‌پرداز")
 )
 private val animals=listOf("موش 🐀","گاو 🐂","ببر 🐅","خرگوش 🐇","اژدها 🐉","مار 🐍","اسب 🐎","بز 🐐","میمون 🐒","خروس 🐓","سگ 🐕","خوک 🐖")
+private val persianMonths=listOf("فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند")
+private fun normalizeDigits(value:String):String = buildString {
+    value.forEach { ch ->
+        append(when(ch) {
+            in '۰'..'۹' -> ('0'.code + (ch.code-'۰'.code)).toChar()
+            in '٠'..'٩' -> ('0'.code + (ch.code-'٠'.code)).toChar()
+            else -> ch
+        })
+    }
+}
+private fun persianCalendar():IcuCalendar =
+    IcuCalendar.getInstance(IcuTimeZone.getTimeZone("UTC"),ULocale("fa_IR@calendar=persian"))
+private fun toJalali(date:LocalDate):Triple<Int,Int,Int> {
+    val calendar=persianCalendar()
+    calendar.timeInMillis=date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    return Triple(calendar.get(IcuCalendar.YEAR),calendar.get(IcuCalendar.MONTH)+1,calendar.get(IcuCalendar.DAY_OF_MONTH))
+}
+private fun fromJalali(year:Int,month:Int,day:Int):LocalDate {
+    require(year in 1..3000 && month in 1..12 && day in 1..31) { "Invalid Jalali date" }
+    val calendar=persianCalendar()
+    calendar.isLenient=false
+    calendar.clear()
+    calendar.set(IcuCalendar.YEAR,year)
+    calendar.set(IcuCalendar.MONTH,month-1)
+    calendar.set(IcuCalendar.DAY_OF_MONTH,day)
+    calendar.set(IcuCalendar.HOUR_OF_DAY,12)
+    val date=java.time.Instant.ofEpochMilli(calendar.timeInMillis).atZone(ZoneOffset.UTC).toLocalDate()
+    require(toJalali(date)==Triple(year,month,day)) { "Invalid Jalali date" }
+    return date
+}
+private fun jalaliText(date:LocalDate):String {
+    val (year,month,day)=toJalali(date)
+    return "$day ${persianMonths[month-1]} $year"
+}
+private fun animalFor(date:LocalDate):String {
+    val calendar=IcuCalendar.getInstance(ULocale("zh_CN@calendar=chinese"))
+    calendar.timeZone=IcuTimeZone.getTimeZone("GMT+08:00")
+    calendar.timeInMillis=date.atTime(12,0).atZone(ZoneId.of("Asia/Shanghai")).toInstant().toEpochMilli()
+    val cyclicalYear=calendar.get(IcuCalendar.YEAR)
+    return animals[Math.floorMod(cyclicalYear-1,12)]
+}
 private fun signFor(d:LocalDate):Zodiac {
     val m=d.monthValue; val n=d.dayOfMonth
     val i=when {
@@ -64,7 +110,6 @@ private fun signFor(d:LocalDate):Zodiac {
         (m==1&&n>=20)||(m==2&&n<=18)->10; else->11
     }; return zodiac[i]
 }
-private fun animalFor(year:Int)=animals[Math.floorMod(year-4,12)]
 private fun moonAge(date:LocalDate):Double {
     val days=date.toEpochDay()-LocalDate.of(2000,1,6).toEpochDay()
     return ((days%29.530588853)+29.530588853)%29.530588853
@@ -159,7 +204,7 @@ private val tarot=listOf(
             Column(Modifier.padding(20.dp)) {
                 Text("✧  پیام امروز تو",color=Gold);Spacer(Modifier.height(10.dp))
                 Text(messages[Math.floorMod(today.toEpochDay().toInt()+zodiac.indexOf(sign)*13,messages.size)],fontSize=17.sp,lineHeight=29.sp)
-                Spacer(Modifier.height(12.dp));Text(sign.symbol+" نشان تولد: "+sign.name+"     "+animalFor(birth.year),color=Color(0xFFC9C2E8),fontSize=12.sp)
+                Spacer(Modifier.height(12.dp));Text(sign.symbol+" نشان تولد: "+sign.name+"     "+animalFor(birth),color=Color(0xFFC9C2E8),fontSize=12.sp)
                 TextButton(onClick={open("فال روزانه")}){Text("مشاهده جزئیات ←",color=Gold)}
             }
         }
@@ -183,9 +228,10 @@ private val tarot=listOf(
     date:LocalDate, hour:String, minute:String, city:String, sign:Zodiac,
     save:(LocalDate,Int,Int,String)->Unit
 ) {
-    var yearText by remember(date) { mutableStateOf(date.year.toString()) }
-    var monthText by remember(date) { mutableStateOf(date.monthValue.toString()) }
-    var dayText by remember(date) { mutableStateOf(date.dayOfMonth.toString()) }
+    val jalaliBirth=remember(date) { toJalali(date) }
+    var yearText by remember(date) { mutableStateOf(jalaliBirth.first.toString()) }
+    var monthText by remember(date) { mutableStateOf(jalaliBirth.second.toString()) }
+    var dayText by remember(date) { mutableStateOf(jalaliBirth.third.toString()) }
     var hourText by remember(hour) { mutableStateOf(hour) }
     var minuteText by remember(minute) { mutableStateOf(minute) }
     var cityText by remember(city) { mutableStateOf(city) }
@@ -197,23 +243,23 @@ private val tarot=listOf(
         Spacer(Modifier.height(18.dp))
         Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                Text("تاریخ تولد میلادی",color=Gold,fontWeight=FontWeight.SemiBold)
+                Text("تاریخ تولد شمسی",color=Gold,fontWeight=FontWeight.SemiBold)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value=yearText,onValueChange={yearText=it.filter(Char::isDigit).take(4);saved=false},label={Text("سال")},modifier=Modifier.weight(1.2f),singleLine=true)
-                    OutlinedTextField(value=monthText,onValueChange={monthText=it.filter(Char::isDigit).take(2);saved=false},label={Text("ماه")},modifier=Modifier.weight(1f),singleLine=true)
-                    OutlinedTextField(value=dayText,onValueChange={dayText=it.filter(Char::isDigit).take(2);saved=false},label={Text("روز")},modifier=Modifier.weight(1f),singleLine=true)
+                    OutlinedTextField(value=yearText,onValueChange={yearText=normalizeDigits(it).filter(Char::isDigit).take(4);saved=false},label={Text("سال")},modifier=Modifier.weight(1.2f),singleLine=true)
+                    OutlinedTextField(value=monthText,onValueChange={monthText=normalizeDigits(it).filter(Char::isDigit).take(2);saved=false},label={Text("ماه")},modifier=Modifier.weight(1f),singleLine=true)
+                    OutlinedTextField(value=dayText,onValueChange={dayText=normalizeDigits(it).filter(Char::isDigit).take(2);saved=false},label={Text("روز")},modifier=Modifier.weight(1f),singleLine=true)
                 }
                 Text("ساعت تولد (در صورت اطلاع)",color=Gold,fontWeight=FontWeight.SemiBold)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value=hourText,onValueChange={hourText=it.filter(Char::isDigit).take(2);saved=false},label={Text("ساعت ۰ تا ۲۳")},modifier=Modifier.weight(1f),singleLine=true)
-                    OutlinedTextField(value=minuteText,onValueChange={minuteText=it.filter(Char::isDigit).take(2);saved=false},label={Text("دقیقه ۰ تا ۵۹")},modifier=Modifier.weight(1f),singleLine=true)
+                    OutlinedTextField(value=hourText,onValueChange={hourText=normalizeDigits(it).filter(Char::isDigit).take(2);saved=false},label={Text("ساعت ۰ تا ۲۳")},modifier=Modifier.weight(1f),singleLine=true)
+                    OutlinedTextField(value=minuteText,onValueChange={minuteText=normalizeDigits(it).filter(Char::isDigit).take(2);saved=false},label={Text("دقیقه ۰ تا ۵۹")},modifier=Modifier.weight(1f),singleLine=true)
                 }
                 OutlinedTextField(value=cityText,onValueChange={cityText=it; saved=false},label={Text("شهر محل تولد")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                 if(error.isNotBlank()) Text(error,color=Color(0xFFFF8B8B),fontSize=12.sp)
                 if(saved) Text("اطلاعات تولد ذخیره شد ✓",color=Gold,fontSize=13.sp)
                 Button(onClick={
                     val parsed=runCatching {
-                        val d=LocalDate.of(yearText.toInt(),monthText.toInt(),dayText.toInt())
+                        val d=fromJalali(yearText.toInt(),monthText.toInt(),dayText.toInt())
                         val h=hourText.ifBlank { "12" }.toInt()
                         val min=minuteText.ifBlank { "0" }.toInt()
                         require(h in 0..23 && min in 0..59)
@@ -222,7 +268,7 @@ private val tarot=listOf(
                     if(parsed.isSuccess) {
                         val v=parsed.getOrThrow(); save(v.first,v.second,v.third,cityText.trim())
                         error=""; saved=true
-                    } else { error="تاریخ یا ساعت واردشده معتبر نیست؛ نمونه تاریخ: 1998 / 07 / 21" }
+                    } else { error="تاریخ یا ساعت واردشده معتبر نیست؛ نمونه تاریخ شمسی: 1377 / 07 / 21" }
                 },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6D55A8))) { Text("ذخیره اطلاعات تولد") }
             }
         }
@@ -234,12 +280,12 @@ private val tarot=listOf(
                 Text(sign.symbol+"  نشان خورشیدی: "+sign.name,fontSize=16.sp)
                 Text("عنصر: "+sign.element+"  |  ویژگی نمادین: "+sign.traits,color=Color(0xFFD0CBE1),fontSize=13.sp,lineHeight=22.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("حیوان سال تخمینی: "+animalFor(date.year),color=Gold)
+                Text("حیوان سال تخمینی: "+animalFor(date),color=Gold)
                 Text("شهر تولد: "+if(city.isBlank()) "ثبت نشده" else city,color=Color.LightGray,fontSize=12.sp)
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("در این نسخه تاریخ به میلادی ثبت می‌شود. برای چارت دقیق سیارات و طالع صعودی، تبدیل منطقه زمانی و مختصات شهر نیز لازم است.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp,textAlign=TextAlign.Center)
+        Text("تاریخ تولد با تقویم شمسی وارد می‌شود و در حافظه به تاریخ استاندارد میلادی تبدیل می‌شود. برای چارت دقیق سیارات و طالع صعودی، منطقه زمانی و مختصات شهر نیز لازم است.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp,textAlign=TextAlign.Center)
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -282,19 +328,19 @@ private val tarot=listOf(
                     }
                 }
                 Text("نفر اول · تاریخ تولد از پروفایل",color=Gold,fontWeight=FontWeight.Bold)
-                Text(first.symbol+" "+first.name+" · "+first.element+" · "+firstBirth.toString(),fontSize=14.sp)
+                Text(first.symbol+" "+first.name+" · "+first.element+" · "+jalaliText(firstBirth),fontSize=14.sp)
                 GenderSelector("جنسیت نفر اول",firstGender){firstGender=it;result=null}
                 Text("اطلاعات نفر دوم",color=Gold,fontWeight=FontWeight.Bold)
                 GenderSelector("جنسیت نفر دوم",secondGender){secondGender=it;result=null}
-                Text("تاریخ تولد نفر دوم (میلادی)",color=Color.LightGray,fontSize=12.sp)
+                Text("تاریخ تولد نفر دوم (شمسی)",color=Color.LightGray,fontSize=12.sp)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value=year,onValueChange={year=it.filter(Char::isDigit).take(4);result=null},label={Text("سال")},modifier=Modifier.weight(1.2f),singleLine=true)
-                    OutlinedTextField(value=month,onValueChange={month=it.filter(Char::isDigit).take(2);result=null},label={Text("ماه")},modifier=Modifier.weight(1f),singleLine=true)
-                    OutlinedTextField(value=day,onValueChange={day=it.filter(Char::isDigit).take(2);result=null},label={Text("روز")},modifier=Modifier.weight(1f),singleLine=true)
+                    OutlinedTextField(value=year,onValueChange={year=normalizeDigits(it).filter(Char::isDigit).take(4);result=null},label={Text("سال")},modifier=Modifier.weight(1.2f),singleLine=true)
+                    OutlinedTextField(value=month,onValueChange={month=normalizeDigits(it).filter(Char::isDigit).take(2);result=null},label={Text("ماه")},modifier=Modifier.weight(1f),singleLine=true)
+                    OutlinedTextField(value=day,onValueChange={day=normalizeDigits(it).filter(Char::isDigit).take(2);result=null},label={Text("روز")},modifier=Modifier.weight(1f),singleLine=true)
                 }
                 if(error.isNotBlank()) Text(error,color=Color(0xFFFF8B8B),fontSize=12.sp)
                 Button(onClick={
-                    val parsed=runCatching { signFor(LocalDate.of(year.toInt(),month.toInt(),day.toInt())) }
+                    val parsed=runCatching { signFor(fromJalali(year.toInt(),month.toInt(),day.toInt())) }
                     if(parsed.isFailure) error="تاریخ تولد نفر دوم معتبر نیست."
                     else {
                         val second=parsed.getOrThrow()
