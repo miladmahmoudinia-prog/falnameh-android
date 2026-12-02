@@ -254,7 +254,7 @@ private val tarot=listOf(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Tile(moonFor(today),"فاز تقریبی ماه",Modifier.weight(1f)){open("ماه و تقویم قمری")};Tile(sign.symbol+" "+sign.name,sign.element,Modifier.weight(1f)){open("چارت تولد")}}
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Tile(moonFor(today),"فاز نجومی ماه",Modifier.weight(1f)){open("ماه و تقویم قمری")};Tile(sign.symbol+" "+sign.name,sign.element,Modifier.weight(1f)){open("چارت تولد")}}
         Spacer(Modifier.height(20.dp));Text("سفر خودشناسی را شروع کن",fontWeight=FontWeight.Bold,fontSize=17.sp);Spacer(Modifier.height(10.dp))
         features.take(8).chunked(2).forEach { row ->
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){row.forEach{f->FeatureTile(f,Modifier.weight(1f)){open(f.title)}};if(row.size==1)Spacer(Modifier.weight(1f))}
@@ -365,7 +365,7 @@ private val timezoneOptions=listOf(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("تاریخ تولد با تقویم شمسی وارد می‌شود و در حافظه به تاریخ استاندارد میلادی تبدیل می‌شود. برای چارت دقیق سیارات و طالع صعودی، منطقه زمانی و مختصات شهر نیز لازم است.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp,textAlign=TextAlign.Center)
+        Text("تاریخ تولد با تقویم شمسی وارد می‌شود و در حافظه به تاریخ استاندارد میلادی تبدیل می‌شود. برای محاسبه موقعیت سیارات، منطقه زمانی تولد هم ثبت می‌شود. برای طالع صعودی و خانه‌ها، مختصات دقیق شهر تولد نیز لازم است.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp,textAlign=TextAlign.Center)
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -492,7 +492,50 @@ private data class CompatibilityResult(
         Text("این تحلیل سرگرمی نمادین بر اساس نشان خورشیدی است؛ امتیاز علمی یا پیش‌بینی قطعی رابطه نیست.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp)
     }
 }
-@Composable private fun Detail(title:String,sign:Zodiac,birth:LocalDate,today:LocalDate,birthHour:String,birthMinute:String,birthCity:String,back:()->Unit) {
+
+@Composable private fun BirthChartContent(
+    birth:LocalDate,birthHour:String,birthMinute:String,birthCity:String,timeZone:String
+) {
+    val positions=remember(birth,birthHour,birthMinute,timeZone) {
+        runCatching {
+            calculatePlanetPositions(
+                birth,
+                birthHour.toIntOrNull()?.coerceIn(0,23)?:12,
+                birthMinute.toIntOrNull()?.coerceIn(0,59)?:0,
+                timeZone
+            )
+        }
+    }
+    Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                Text("نقشه نجومی تولد",color=Gold,fontWeight=FontWeight.Bold,fontSize=20.sp)
+                Text("تاریخ: "+jalaliText(birth)+" · ساعت: "+birthHour.padStart(2,'0')+":"+birthMinute.padStart(2,'0'),color=Color.White)
+                Text("منطقه زمانی: "+timeZone,color=Color(0xFFD0CBE1),fontSize=12.sp)
+                Text("شهر: "+if(birthCity.isBlank()) "ثبت نشده" else birthCity,color=Color(0xFFD0CBE1),fontSize=12.sp)
+            }
+        }
+        when {
+            positions.isFailure -> Text("محاسبه چارت انجام نشد. منطقه زمانی و ساعت تولد را در پروفایل بررسی کن.",color=Color(0xFFFF8B8B),fontSize=13.sp)
+            else -> {
+                Text("جایگاه خورشید، ماه و سیارات",color=Gold,fontWeight=FontWeight.Bold,fontSize=16.sp)
+                positions.getOrThrow().forEach { p ->
+                    Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(14.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Text(p.name,modifier=Modifier.weight(1f),fontWeight=FontWeight.Medium)
+                            Text(p.sign.symbol+" "+p.sign.name,color=Gold,modifier=Modifier.weight(1f),textAlign=TextAlign.Center)
+                            Text(String.format(Locale.US,"%.2f°",p.degreeInSign),color=Color(0xFFD0CBE1),modifier=Modifier.weight(0.7f),textAlign=TextAlign.End)
+                        }
+                    }
+                }
+            }
+        }
+        Text("موقعیت‌ها با Astronomy Engine محاسبه می‌شوند؛ دقت مدل سیارات در حدود یک دقیقه قوسی گزارش شده است. تفسیر طالع‌بینی جنبه نمادین و سرگرمی دارد.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp)
+        Text("طالع صعودی و خانه‌های نجومی هنوز نمایش داده نمی‌شوند؛ برای آن‌ها مختصات جغرافیایی دقیق محل تولد لازم است.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp)
+    }
+}
+
+@Composable private fun Detail(title:String,sign:Zodiac,birth:LocalDate,today:LocalDate,birthHour:String,birthMinute:String,birthCity:String,birthTimeZone:String,back:()->Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         TextButton(onClick=back){Text("→ بازگشت",color=Gold)}
         val body=when(title) {
@@ -509,9 +552,9 @@ private data class CompatibilityResult(
                 "هوا"->"سال گسترش ارتباط‌ها و ایده‌هاست. فرصت‌های تازه را بررسی کن، اما پیش از تعهد، اطلاعات و جزئیات را بسنج."
                 else->"سال توجه به تعادل عاطفی و مرزبندی سالم است. برای خودت زمان بگذار و در کنار همدلی، نیازهایت را نیز جدی بگیر."
             }+"\n\nاین متن الهام‌بخش و نمادین است، نه پیش‌بینی قطعی آینده."
-            "ماه و تقویم قمری"->moonFor(today)+"\nسن تقریبی ماه: "+String.format("%.1f",moonAge(today))+" روز\nاین محاسبه تقریبی است و زمان طلوع و غروب را شامل نمی‌شود."
+            "ماه و تقویم قمری"->moonFor(today)+"\nسن نجومی ماه: "+String.format(Locale.US,"%.2f",moonAge(today))+" روز\nفاز با مدل نجومی محاسبه شده است؛ زمان طلوع و غروب در این بخش نمایش داده نمی‌شود."
             "حیوان سال"->animalFor(birth)+"\nاین نماد بر اساس تقویم قمری چینی و مرز سال نوی آن محاسبه می‌شود."
-            "چارت تولد"->sign.symbol+" نشان خورشیدی: "+sign.name+"\nعنصر: "+sign.element+"\nویژگی نمادین: "+sign.traits+"\n\nتاریخ ثبت‌شده: "+birth+"\nساعت ثبت‌شده: "+birthHour.padStart(2,'0')+":"+birthMinute.padStart(2,'0')+"\nشهر تولد: "+(if(birthCity.isBlank()) "ثبت نشده" else birthCity)+"\n\nاین نسخه فعلاً نشان خورشیدی را محاسبه می‌کند. برای محاسبه دقیق ماه، طالع صعودی، خانه‌ها و موقعیت سیارات باید منطقه زمانی و مختصات جغرافیایی تولد به موتور اپمریس معتبر داده شود."
+            "چارت تولد"->"نقشه موقعیت خورشید، ماه و سیارات بر اساس زمان تولد و منطقه زمانی ثبت‌شده."
             "فال تاروت"->tarot[Random.nextInt(tarot.size)]+"\n\nاین کارت برای سرگرمی و تأمل است."
             "سازگاری دو نفر"->"نوع رابطه و تاریخ تولد نفر دوم را وارد کن تا تحلیل نمادین نمایش داده شود."
             "فال حافظ"->"نیت کن، موضوع نیت را انتخاب کن و مهر حافظ را لمس کن تا یک غزل همراه با خلاصه معنایی و تعبیر نمادین دریافت کنی."
@@ -521,6 +564,7 @@ private data class CompatibilityResult(
         }
         when(title) {
             "سازگاری دو نفر" -> CompatibilityContent(birth)
+            "چارت تولد" -> BirthChartContent(birth,birthHour,birthMinute,birthCity,birthTimeZone)
             "فال حافظ" -> HafezContent()
             else -> Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(22.dp)){Column(Modifier.padding(20.dp)){Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(14.dp));Text(body,color=Color(0xFFF0EDFA),fontSize=15.sp,lineHeight=28.sp)}}
         }
