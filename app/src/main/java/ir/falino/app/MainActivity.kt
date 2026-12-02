@@ -291,8 +291,11 @@ private fun loadTarotCards(context:Context):List<TarotCard> = runCatching {
             Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFF0E8F0)),shape=RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     Text("جمع‌بندی چیدمان",color=Color(0xFF765486),fontWeight=FontWeight.Bold)
+                    val past=drawn[0]
+                    val present=drawn[1]
+                    val future=drawn[2]
                     Text(
-                        "سه کارت را کنار هم بخوان: ریشه موضوع چه اثری بر وضعیت امروز گذاشته و کدام انتخاب می‌تواند مسیر بعدی را آگاهانه‌تر کند؟ تعبیرها را حکم قطعی ندان؛ از آن‌ها برای فکرکردن به گزینه‌هایت استفاده کن.",
+                        "ریشه موضوع با «${past.name}» و پیام آن یعنی ${past.meaning} به تصویر کشیده می‌شود. در زمان حال، «${present.name}» توجهت را به این نکته جلب می‌کند: ${present.meaning} مسیر پیش رو با «${future.name}» به این پیشنهاد می‌رسد: ${future.meaning} این سه پیام را کنار هم بگذار و ببین کدام اقدام کوچک، آگاهانه و در اختیار توست.",
                         color=Ink,fontSize=13.sp,lineHeight=23.sp
                     )
                 }
