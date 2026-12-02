@@ -224,6 +224,57 @@ private val tarot=listOf(
         Spacer(Modifier.height(24.dp))
     }
 }
+@Composable private fun CompatibilityContent(first:Zodiac) {
+    var year by remember { mutableStateOf("1998") }
+    var month by remember { mutableStateOf("6") }
+    var day by remember { mutableStateOf("15") }
+    var result by remember { mutableStateOf<Triple<Zodiac,Int,String>?>(null) }
+    var error by remember { mutableStateOf("") }
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Text("نشان اول",color=Gold,fontWeight=FontWeight.Bold)
+                Text(first.symbol+" "+first.name+" · عنصر "+first.element,fontSize=17.sp)
+                Text("تاریخ تولد نفر دوم را وارد کن (میلادی).",color=Color.LightGray,fontSize=12.sp)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value=year,onValueChange={year=it.filter(Char::isDigit).take(4)},label={Text("سال")},modifier=Modifier.weight(1.2f),singleLine=true)
+                    OutlinedTextField(value=month,onValueChange={month=it.filter(Char::isDigit).take(2)},label={Text("ماه")},modifier=Modifier.weight(1f),singleLine=true)
+                    OutlinedTextField(value=day,onValueChange={day=it.filter(Char::isDigit).take(2)},label={Text("روز")},modifier=Modifier.weight(1f),singleLine=true)
+                }
+                if(error.isNotBlank()) Text(error,color=Color(0xFFFF8B8B),fontSize=12.sp)
+                Button(onClick={
+                    val parsed=runCatching { signFor(LocalDate.of(year.toInt(),month.toInt(),day.toInt())) }
+                    if(parsed.isFailure) error="تاریخ واردشده معتبر نیست."
+                    else {
+                        val second=parsed.getOrThrow()
+                        val score=when {
+                            first.element==second.element->91
+                            (first.element=="آتش"&&second.element=="هوا")||(first.element=="هوا"&&second.element=="آتش")||
+                            (first.element=="خاک"&&second.element=="آب")||(first.element=="آب"&&second.element=="خاک")->86
+                            else->74
+                        }
+                        val note=when(score) {
+                            91->"اشتراک نمادین عنصرها می‌تواند درک متقابل را آسان‌تر کند؛ مراقب شباهت‌های بیش از حد هم باشید."
+                            86->"در این الگوی نمادین، تفاوت‌ها می‌توانند مکمل یکدیگر باشند؛ گفت‌وگو و احترام به نیازهای متفاوت مهم است."
+                            else->"عنصرهای متفاوت فرصت یادگیری از یکدیگر را فراهم می‌کنند؛ درباره انتظارات و مرزها شفاف باشید."
+                        }
+                        result=Triple(second,score,note); error=""
+                    }
+                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6D55A8))) { Text("محاسبه سازگاری نمادین") }
+            }
+        }
+        result?.let { r ->
+            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Text("نشان دوم: "+r.first.symbol+" "+r.first.name+" · "+r.first.element,color=Gold)
+                    Text(r.second.toString()+"٪",fontSize=38.sp,fontWeight=FontWeight.Bold,color=Gold)
+                    Text(r.third,textAlign=TextAlign.Center,lineHeight=24.sp)
+                }
+            }
+        }
+        Text("این امتیاز صرفاً یک بازی نمادین بر اساس عناصر زودیاک است؛ سازگاری واقعی به شناخت، ارتباط و رفتار دو نفر وابسته است.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp)
+    }
+}
 @Composable private fun Detail(title:String,sign:Zodiac,birth:LocalDate,today:LocalDate,birthHour:String,birthMinute:String,birthCity:String,back:()->Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         TextButton(onClick=back){Text("→ بازگشت",color=Gold)}
@@ -251,7 +302,11 @@ private val tarot=listOf(
             "فال شانس"->"عدد نمادین امروز: "+(Math.floorMod(today.dayOfYear,9)+1)+"\nرنگ نمادین: بنفش کهکشانی\nاین موارد صرفاً برای سرگرمی‌اند."
             else->"این بخش در نسخه‌های بعدی کامل‌تر می‌شود."
         }
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(22.dp)){Column(Modifier.padding(20.dp)){Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(14.dp));Text(body,color=Color(0xFFF0EDFA),fontSize=15.sp,lineHeight=28.sp)}}
+        if(title=="سازگاری دو نفر") {
+            CompatibilityContent(sign)
+        } else {
+            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(22.dp)){Column(Modifier.padding(20.dp)){Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(14.dp));Text(body,color=Color(0xFFF0EDFA),fontSize=15.sp,lineHeight=28.sp)}}
+        }
     }
 }
 @Composable private fun Tile(title:String,sub:String,modifier:Modifier=Modifier,onClick:()->Unit) {
