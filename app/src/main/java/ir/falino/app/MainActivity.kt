@@ -417,17 +417,52 @@ private val tarot=listOf(
     }
 }
 
+
+private fun hafezInterpretation(poem:HafezPoem,intention:String):String {
+    val s=poem.meaning
+    fun hasAny(vararg words:String)=words.any { s.contains(it) }
+    val theme=when {
+        hasAny("عشق","عاشق","معشوق","یار","وصال","فراق","جدایی","دیدار") ->
+            "مضمون این غزل به دلبستگی، انتظار و کیفیت رابطه اشاره دارد."
+        hasAny("رنج","دشواری","بلا","صبر","امید","نجات","طوفان","سختی") ->
+            "مضمون این غزل از گذر از دشواری‌ها با امید و پایداری می‌گوید."
+        hasAny("ریا","سالوس","ظاهر","صداقت","زاهد","تقوا") ->
+            "مضمون این غزل بر صداقت، شناخت حقیقت و دوری از ظاهرسازی تأکید دارد."
+        hasAny("فرصت","روزگار","عمر","بهار","گل","خزان","زمان") ->
+            "مضمون این غزل یادآور گذر زمان و ارزش استفاده آگاهانه از فرصت‌هاست."
+        else -> "این غزل دعوتی به تأمل، شناخت خواسته‌های درونی و نگاه دوباره به شرایط است."
+    }
+    val advice=when(intention) {
+        "عشق و رابطه" -> "در رابطه، خواسته‌هایت را روشن و محترمانه بیان کن؛ به رفتار و تعهد دوطرفه بیشتر از حدس و نشانه‌ها تکیه کن."
+        "کار و پول" -> "در کار و مسائل مالی، پیش از تصمیم عجولانه اطلاعات را کامل کن و برای پیشرفت، قدمی واقع‌بینانه بردار."
+        "تصمیم مهم" -> "برای تصمیم پیش رو، جوانب مختلف و پیامدهای هر انتخاب را بسنج؛ شعر را الهام بگیر، نه حکم قطعی."
+        else -> "برای نیتت ببین کدام بخش شعر با شرایط واقعی تو ارتباط دارد؛ تصمیم نهایی را با خرد و آگاهی بگیر."
+    }
+    return "$theme $advice"
+}
+
 @Composable private fun HafezContent() {
     val context=LocalContext.current
     val poems=remember(context) { loadHafezPoems(context) }
     var chosen by remember { mutableStateOf<HafezPoem?>(null) }
+    var intention by remember { mutableStateOf("عمومی") }
+    var intentionMenu by remember { mutableStateOf(false) }
     val haptic=LocalHapticFeedback.current
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
         Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(22.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                 Text("فال حافظ با نیت تو",color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold)
-                Text("چند لحظه آرام باش، نیت کن و انگشتت را روی مهر حافظ بگذار.",color=Color(0xFFD0CBE1),textAlign=TextAlign.Center,fontSize=13.sp,lineHeight=22.sp)
-                Spacer(Modifier.height(16.dp))
+                Text("چند لحظه آرام باش و نیت کن. موضوع نیتت را انتخاب کن، سپس انگشتت را روی مهر حافظ بگذار.",color=Color(0xFFD0CBE1),textAlign=TextAlign.Center,fontSize=13.sp,lineHeight=22.sp)
+                Spacer(Modifier.height(10.dp))
+                Box {
+                    OutlinedButton(onClick={intentionMenu=true},modifier=Modifier.fillMaxWidth()) { Text("موضوع نیت: "+intention+"  ▾") }
+                    DropdownMenu(expanded=intentionMenu,onDismissRequest={intentionMenu=false}) {
+                        listOf("عمومی","عشق و رابطه","کار و پول","تصمیم مهم").forEach { item ->
+                            DropdownMenuItem(text={Text(item)},onClick={intention=item;intentionMenu=false})
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
                 Card(modifier=Modifier.size(154.dp).clickable {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     chosen=poems.randomOrNull()
@@ -452,7 +487,7 @@ private val tarot=listOf(
                     Text("خلاصهٔ معنایی منتشرشده همراه غزل",color=Gold,fontWeight=FontWeight.Bold)
                     Text(if(poem.meaning.isBlank()) "برای این غزل هنوز خلاصهٔ معنایی ثبت نشده است." else poem.meaning,color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
                     Text("تعبیر فال",color=Gold,fontWeight=FontWeight.Bold)
-                    Text("این غزل را با نیت خودت و مضمون‌هایش بخوان. تعبیر آن قطعی یا پیش‌گویی آینده نیست؛ از شعر برای تأمل در خواسته‌ها و انتخاب‌هایت الهام بگیر.",color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
+                    Text(hafezInterpretation(poem,intention),color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
                     Text("منبع متن: گنجور · ${poem.source}",color=Color(0xFFAAA4C1),fontSize=10.sp)
                     TextButton(onClick={chosen=null}) { Text("گرفتن فال تازه",color=Gold) }
                 }
