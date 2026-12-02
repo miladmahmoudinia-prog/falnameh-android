@@ -2,6 +2,7 @@ package ir.falino.app
 
 import android.os.Bundle
 import android.app.DatePickerDialog
+import android.content.res.Configuration
 import android.icu.util.Calendar as IcuCalendar
 import android.icu.util.TimeZone as IcuTimeZone
 import android.icu.util.ULocale
@@ -54,7 +55,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun FalgoshaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(primary=Gold,secondary=Color(0xFF8C72D8),background=Night,surface=Panel,onBackground=Color.White,onSurface=Color.White),content=content)
+    MaterialTheme(colorScheme = darkColorScheme(primary=Gold,secondary=Color(0xFF8C72D8),background=Night,surface=Panel,onBackground=Ink,onSurface=Color.White),content=content)
 }
 
 internal data class Zodiac(val name:String,val symbol:String,val element:String,val traits:String)
@@ -308,12 +309,13 @@ private val timezoneOptions=listOf(
 
 @Composable private fun GregorianDateSelector(label:String,value:LocalDate?,onChange:(LocalDate)->Unit) {
     val context=LocalContext.current
+    val gregorianContext=context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.US) })
     val formatter=remember { DateTimeFormatter.ofPattern("dd MMMM yyyy",Locale.US) }
     Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
         Text(label,color=Muted,fontSize=12.sp)
         OutlinedButton(onClick={
             val initial=value ?: LocalDate.of(2000,1,1)
-            DatePickerDialog(context,{ _,year,month,day -> onChange(LocalDate.of(year,month+1,day)) },
+            DatePickerDialog(gregorianContext,{ _,year,month,day -> onChange(LocalDate.of(year,month+1,day)) },
                 initial.year,initial.monthValue-1,initial.dayOfMonth).show()
         },modifier=Modifier.fillMaxWidth()) {
             Text(value?.format(formatter) ?: "انتخاب تاریخ میلادی",color=Ink)
@@ -333,7 +335,7 @@ private val timezoneOptions=listOf(
     var saved by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
         Text("پروفایل تولد",fontSize=22.sp,fontWeight=FontWeight.Bold,color=Gold)
-        Text("اطلاعات تولدت را وارد کن تا بخش‌های فال‌گشا شخصی‌سازی شوند.",color=Color.LightGray,textAlign=TextAlign.Center)
+        Text("اطلاعات تولدت را وارد کن تا بخش‌های فال‌گشا شخصی‌سازی شوند.",color=Muted,textAlign=TextAlign.Center)
         Spacer(Modifier.height(18.dp))
         Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -346,7 +348,7 @@ private val timezoneOptions=listOf(
                 }
                 OutlinedTextField(value=cityText,onValueChange={cityText=it; saved=false},label={Text("شهر محل تولد")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                 TimezoneSelector(timeZoneText){timeZoneText=it;saved=false}
-                if(error.isNotBlank()) Text(error,color=Color(0xFFFF8B8B),fontSize=12.sp)
+                if(error.isNotBlank()) Text(error,color=Color(0xFFB3261E),fontSize=12.sp)
                 if(saved) Text("اطلاعات تولد ذخیره شد ✓",color=Gold,fontSize=13.sp)
                 Button(onClick={
                     val parsed=runCatching {
