@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
     MaterialTheme(colorScheme = darkColorScheme(primary=Gold,secondary=Color(0xFF8C72D8),background=Night,surface=Panel,onBackground=Color.White,onSurface=Color.White),content=content)
 }
 
-private data class Zodiac(val name:String,val symbol:String,val element:String,val traits:String)
+internal data class Zodiac(val name:String,val symbol:String,val element:String,val traits:String)
 private val zodiac=listOf(
     Zodiac("حمل","♈","آتش","پرانرژی، پیش‌قدم و شجاع"), Zodiac("ثور","♉","خاک","صبور، وفادار و واقع‌گرا"),
     Zodiac("جوزا","♊","هوا","کنجکاو، اجتماعی و خوش‌فکر"), Zodiac("سرطان","♋","آب","احساسی، حمایتگر و خانواده‌دوست"),
