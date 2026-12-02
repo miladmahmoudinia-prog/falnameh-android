@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FalgoshaTheme { FalinoApp() } }
+        setContent { FalgoshaTheme { FalgoshaApp() } }
     }
 }
 
@@ -207,7 +207,7 @@ private val tarot=listOf(
     "جهان 🌍 — تکمیل یک چرخه و آمادگی برای مرحله بعد."
 )
 
-@Composable private fun FalinoApp() {
+@Composable private fun FalgoshaApp() {
     var page by remember { mutableStateOf("خانه") }
     var selected by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -225,7 +225,7 @@ private val tarot=listOf(
     val today=LocalDate.now()
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17132E),Night,Color(0xFF080A17)))).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(20.dp),verticalAlignment=Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)){Text("فالینو",color=Gold,fontSize=28.sp,fontWeight=FontWeight.Bold);Text("جهانی از نشانه‌ها، برای شناخت بهتر خودت",color=Color(0xFFB8B2D0),fontSize=11.sp)}
+            Column(Modifier.weight(1f)){Text("فال‌گشا",color=Gold,fontSize=28.sp,fontWeight=FontWeight.Bold);Text("جهانی از نشانه‌ها، برای شناخت بهتر خودت",color=Color(0xFFB8B2D0),fontSize=11.sp)}
             Text("✦",color=Gold,fontSize=32.sp)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -260,12 +260,12 @@ private val tarot=listOf(
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){row.forEach{f->FeatureTile(f,Modifier.weight(1f)){open(f.title)}};if(row.size==1)Spacer(Modifier.weight(1f))}
             Spacer(Modifier.height(9.dp))
         }
-        Text("فالینو برای سرگرمی و خوداندیشی طراحی شده است؛ فال‌ها پیش‌بینی قطعی آینده نیستند.",color=Color(0xFF89849F),fontSize=10.sp);Spacer(Modifier.height(16.dp))
+        Text("فال‌گشا برای سرگرمی و خوداندیشی طراحی شده است؛ فال‌ها پیش‌بینی قطعی آینده نیستند.",color=Color(0xFF89849F),fontSize=10.sp);Spacer(Modifier.height(16.dp))
     }
 }
 @Composable private fun Explore(open:(String)->Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-        item{Text("همه ابزارهای فالینو",fontSize=21.sp,fontWeight=FontWeight.Bold);Text("بخشی را انتخاب کن",color=Color.LightGray)}
+        item{Text("همه ابزارهای فال‌گشا",fontSize=21.sp,fontWeight=FontWeight.Bold);Text("بخشی را انتخاب کن",color=Color.LightGray)}
         items(features){f->FeatureTile(f,Modifier.fillMaxWidth()){open(f.title)}}
     }
 }
@@ -317,7 +317,7 @@ private val timezoneOptions=listOf(
     var saved by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
         Text("پروفایل تولد",fontSize=22.sp,fontWeight=FontWeight.Bold,color=Gold)
-        Text("اطلاعات تولدت را وارد کن تا بخش‌های فالینو شخصی‌سازی شوند.",color=Color.LightGray,textAlign=TextAlign.Center)
+        Text("اطلاعات تولدت را وارد کن تا بخش‌های فال‌گشا شخصی‌سازی شوند.",color=Color.LightGray,textAlign=TextAlign.Center)
         Spacer(Modifier.height(18.dp))
         Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
