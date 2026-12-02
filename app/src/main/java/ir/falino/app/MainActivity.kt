@@ -486,7 +486,7 @@ private fun hafezInterpretation(poem:HafezPoem,intention:String):String {
                     Text(poem.title,color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp)
                     Text(poem.verses,color=Color(0xFFF0EDFA),fontSize=14.sp,lineHeight=29.sp)
                     Divider(color=Color(0xFF51466F))
-                    Text("خلاصهٔ معنایی منتشرشده همراه غزل",color=Gold,fontWeight=FontWeight.Bold)
+                    Text("خلاصهٔ معنایی منبع (برخی با هوش مصنوعی)",color=Gold,fontWeight=FontWeight.Bold)
                     Text(if(poem.meaning.isBlank()) "برای این غزل هنوز خلاصهٔ معنایی ثبت نشده است." else poem.meaning,color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
                     Text("تعبیر فال",color=Gold,fontWeight=FontWeight.Bold)
                     Text(hafezInterpretation(poem,intention),color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
