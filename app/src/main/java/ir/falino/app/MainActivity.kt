@@ -1,5 +1,8 @@
 package ir.falino.app
 
+import ir.falino.app.data.repository.TarotCard
+import ir.falino.app.data.repository.loadTarotCards
+
 import android.os.Bundle
 import android.app.DatePickerDialog
 import android.content.res.Configuration
@@ -184,31 +187,6 @@ private fun loadHafezPoems(context:Context):List<HafezPoem> = runCatching {
             verses=verses,
             meaning=item.optString("summary",""),
             source=item.optString("source","https://ganjoor.net")
-        )
-    }
-}.getOrDefault(emptyList())
-
-private data class TarotCard(
-    val id:Int,
-    val name:String,
-    val meaning:String,
-    val love:String,
-    val work:String,
-    val reflection:String
-)
-
-private fun loadTarotCards(context:Context):List<TarotCard> = runCatching {
-    val root=org.json.JSONObject(context.assets.open("tarot_cards.json").bufferedReader().use { it.readText() })
-    val array=root.getJSONArray("cards")
-    (0 until array.length()).map { index ->
-        val item=array.getJSONObject(index)
-        TarotCard(
-            id=item.getInt("id"),
-            name=item.getString("name"),
-            meaning=item.getString("meaning"),
-            love=item.getString("love"),
-            work=item.getString("work"),
-            reflection=item.getString("reflection")
         )
     }
 }.getOrDefault(emptyList())
