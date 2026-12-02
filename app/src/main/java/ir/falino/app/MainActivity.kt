@@ -280,7 +280,7 @@ private val tarot=listOf(
                 Text(sign.symbol+"  نشان خورشیدی: "+sign.name,fontSize=16.sp)
                 Text("عنصر: "+sign.element+"  |  ویژگی نمادین: "+sign.traits,color=Color(0xFFD0CBE1),fontSize=13.sp,lineHeight=22.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("حیوان سال تخمینی: "+animalFor(date),color=Gold)
+                Text("حیوان سال چینی: "+animalFor(date),color=Gold)
                 Text("شهر تولد: "+if(city.isBlank()) "ثبت نشده" else city,color=Color.LightGray,fontSize=12.sp)
             }
         }
@@ -400,7 +400,7 @@ private val tarot=listOf(
                 else->"سال توجه به تعادل عاطفی و مرزبندی سالم است. برای خودت زمان بگذار و در کنار همدلی، نیازهایت را نیز جدی بگیر."
             }+"\n\nاین متن الهام‌بخش و نمادین است، نه پیش‌بینی قطعی آینده."
             "ماه و تقویم قمری"->moonFor(today)+"\nسن تقریبی ماه: "+String.format("%.1f",moonAge(today))+" روز\nاین محاسبه تقریبی است و زمان طلوع و غروب را شامل نمی‌شود."
-            "حیوان سال"->animalFor(birth.year)+"\nمرز دقیق هر سال چینی با سال نوی قمری تعیین می‌شود؛ این نسخه بر اساس سال میلادی تخمین می‌زند."
+            "حیوان سال"->animalFor(birth)+"\nاین نماد بر اساس تقویم قمری چینی و مرز سال نوی آن محاسبه می‌شود."
             "چارت تولد"->sign.symbol+" نشان خورشیدی: "+sign.name+"\nعنصر: "+sign.element+"\nویژگی نمادین: "+sign.traits+"\n\nتاریخ ثبت‌شده: "+birth+"\nساعت ثبت‌شده: "+birthHour.padStart(2,'0')+":"+birthMinute.padStart(2,'0')+"\nشهر تولد: "+(if(birthCity.isBlank()) "ثبت نشده" else birthCity)+"\n\nاین نسخه فعلاً نشان خورشیدی را محاسبه می‌کند. برای محاسبه دقیق ماه، طالع صعودی، خانه‌ها و موقعیت سیارات باید منطقه زمانی و مختصات جغرافیایی تولد به موتور اپمریس معتبر داده شود."
             "فال تاروت"->tarot[Random.nextInt(tarot.size)]+"\n\nاین کارت برای سرگرمی و تأمل است."
             "سازگاری دو نفر"->"هماهنگی نمادین "+(if(sign.element=="آتش"||sign.element=="هوا")"۸۲" else "۷۶")+"٪\nگفت‌وگو، احترام و شناخت متقابل بسیار مهم‌تر از نشان‌های تولد هستند."
