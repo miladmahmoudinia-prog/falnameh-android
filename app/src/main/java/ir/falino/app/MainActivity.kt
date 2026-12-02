@@ -1,6 +1,7 @@
 package ir.falino.app
 
 import android.os.Bundle
+import android.app.DatePickerDialog
 import android.icu.util.Calendar as IcuCalendar
 import android.icu.util.TimeZone as IcuTimeZone
 import android.icu.util.ULocale
@@ -34,12 +35,15 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
+import java.time.format.DateTimeFormatter
 import io.github.cosinekitty.astronomy.*
 import kotlin.random.Random
 
-private val Gold = Color(0xFFE7C477)
-private val Night = Color(0xFF090B1A)
-private val Panel = Color(0xFF171A30)
+private val Gold = Color(0xFF91631F)
+private val Night = Color(0xFFF5F0E6)
+private val Panel = Color(0xFFFFFFFF)
+private val Ink = Color(0xFF302B3D)
+private val Muted = Color(0xFF6D6675)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -166,7 +170,7 @@ private val features=listOf(
     Feature("فال عشق","نگاهی به رابطه","💗"),Feature("فال شانس","عدد و رنگ نمادین","🍀"),Feature("پروفایل تولد","اطلاعات شخصی تو","👤")
 )
 
-private data class HafezPoem(val title:String,val verses:String,val meaning:String,val source:String)
+private data class HafezPoem(val id:Int,val title:String,val verses:String,val meaning:String,val source:String)
 private fun loadHafezPoems(context:Context):List<HafezPoem> = runCatching {
     val json=context.assets.open("hafez_ghazals.json").bufferedReader().use { it.readText() }
     val array=org.json.JSONObject(json).getJSONArray("poems")
@@ -174,7 +178,7 @@ private fun loadHafezPoems(context:Context):List<HafezPoem> = runCatching {
         val item=array.getJSONObject(i)
         val verses=item.optString("text").trim()
         if(verses.isBlank()) null else HafezPoem(
-            title=item.optString("title","غزل حافظ"),
+            id=item.optInt("id",i), title=item.optString("title","غزل حافظ"),
             verses=verses,
             meaning=item.optString("summary",""),
             source=item.optString("source","https://ganjoor.net")
@@ -223,9 +227,9 @@ private val tarot=listOf(
         }.getOrDefault(signFor(birth))
     }
     val today=LocalDate.now()
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF17132E),Night,Color(0xFF080A17)))).windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF7F2E9),Night,Color(0xFFEDE5D8)))).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(20.dp),verticalAlignment=Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)){Text("فال‌گشا",color=Gold,fontSize=28.sp,fontWeight=FontWeight.Bold);Text("جهانی از نشانه‌ها، برای شناخت بهتر خودت",color=Color(0xFFB8B2D0),fontSize=11.sp)}
+            Column(Modifier.weight(1f)){Text("فال‌گشا",color=Gold,fontSize=28.sp,fontWeight=FontWeight.Bold);Text("جهانی از نشانه‌ها، برای شناخت بهتر خودت",color=Color(0xFF6D6675),fontSize=11.sp)}
             Text("✦",color=Gold,fontSize=32.sp)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -236,7 +240,7 @@ private val tarot=listOf(
                     .putInt("hour",hour).putInt("minute",minute).putString("city",city).putString("timezone",timeZone).apply()
             }}
         }
-        if(selected==null) NavigationBar(containerColor=Color(0xFF101226),contentColor=Gold,windowInsets=WindowInsets(0,0,0,0)) {
+        if(selected==null) NavigationBar(containerColor=Color(0xFFFFFFFF),contentColor=Gold,windowInsets=WindowInsets(0,0,0,0)) {
             listOf("خانه","کشف فال‌ها","پروفایل").forEach { label ->
                 NavigationBarItem(selected=page==label,onClick={page=label},icon={Text(if(label=="خانه")"⌂" else if(label=="کشف فال‌ها")"✧" else "◉")},label={Text(label)})
             }
@@ -245,27 +249,27 @@ private val tarot=listOf(
 }
 @Composable private fun Home(sign:Zodiac,birth:LocalDate,today:LocalDate,open:(String)->Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp)) {
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(24.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFEDE5D8)),shape=RoundedCornerShape(24.dp)) {
             Column(Modifier.padding(20.dp)) {
                 Text("✧  پیام امروز تو",color=Gold);Spacer(Modifier.height(10.dp))
                 Text(messages[Math.floorMod(today.toEpochDay().toInt()+zodiac.indexOf(sign)*13,messages.size)],fontSize=17.sp,lineHeight=29.sp)
-                Spacer(Modifier.height(12.dp));Text(sign.symbol+" نشان تولد: "+sign.name+"     "+animalFor(birth),color=Color(0xFFC9C2E8),fontSize=12.sp)
+                Spacer(Modifier.height(12.dp));Text(sign.symbol+" نشان تولد: "+sign.name+"     "+animalFor(birth),color=Color(0xFF554B5D),fontSize=12.sp)
                 TextButton(onClick={open("فال روزانه")}){Text("مشاهده جزئیات ←",color=Gold)}
             }
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Tile(moonFor(today),"فاز نجومی ماه",Modifier.weight(1f)){open("ماه و تقویم قمری")};Tile(sign.symbol+" "+sign.name,sign.element,Modifier.weight(1f)){open("چارت تولد")}}
         Spacer(Modifier.height(20.dp));Text("سفر خودشناسی را شروع کن",fontWeight=FontWeight.Bold,fontSize=17.sp);Spacer(Modifier.height(10.dp))
-        features.take(8).chunked(2).forEach { row ->
+        features.chunked(2).forEach { row ->
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){row.forEach{f->FeatureTile(f,Modifier.weight(1f)){open(f.title)}};if(row.size==1)Spacer(Modifier.weight(1f))}
             Spacer(Modifier.height(9.dp))
         }
-        Text("فال‌گشا برای سرگرمی و خوداندیشی طراحی شده است؛ فال‌ها پیش‌بینی قطعی آینده نیستند.",color=Color(0xFF89849F),fontSize=10.sp);Spacer(Modifier.height(16.dp))
+        Text("فال‌گشا برای سرگرمی و خوداندیشی طراحی شده است؛ فال‌ها پیش‌بینی قطعی آینده نیستند.",color=Color(0xFF6D6675),fontSize=10.sp);Spacer(Modifier.height(16.dp))
     }
 }
 @Composable private fun Explore(open:(String)->Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-        item{Text("همه ابزارهای فال‌گشا",fontSize=21.sp,fontWeight=FontWeight.Bold);Text("بخشی را انتخاب کن",color=Color.LightGray)}
+        item{Text("همه ابزارهای فال‌گشا",fontSize=21.sp,fontWeight=FontWeight.Bold);Text("بخشی را انتخاب کن",color=Muted)}
         items(features){f->FeatureTile(f,Modifier.fillMaxWidth()){open(f.title)}}
     }
 }
@@ -287,7 +291,7 @@ private val timezoneOptions=listOf(
 @Composable private fun TimezoneSelector(value:String,onChange:(String)->Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
-        Text("منطقه زمانی محل تولد",color=Color(0xFFBDB7D4),fontSize=11.sp)
+        Text("منطقه زمانی محل تولد",color=Color(0xFF6D6675),fontSize=11.sp)
         Box {
             OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()) {
                 Text((timezoneOptions.firstOrNull{it.first==value}?.second ?: value)+"  ▾")
@@ -301,14 +305,26 @@ private val timezoneOptions=listOf(
     }
 }
 
+
+@Composable private fun GregorianDateSelector(label:String,value:LocalDate?,onChange:(LocalDate)->Unit) {
+    val context=LocalContext.current
+    val formatter=remember { DateTimeFormatter.ofPattern("dd MMMM yyyy",Locale.US) }
+    Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+        Text(label,color=Muted,fontSize=12.sp)
+        OutlinedButton(onClick={
+            val initial=value ?: LocalDate.of(2000,1,1)
+            DatePickerDialog(context,{ _,year,month,day -> onChange(LocalDate.of(year,month+1,day)) },
+                initial.year,initial.monthValue-1,initial.dayOfMonth).show()
+        },modifier=Modifier.fillMaxWidth()) {
+            Text(value?.format(formatter) ?: "انتخاب تاریخ میلادی",color=Ink)
+        }
+    }
+}
 @Composable private fun Profile(
     date:LocalDate, hour:String, minute:String, city:String, timeZone:String, sign:Zodiac,
     save:(LocalDate,Int,Int,String,String)->Unit
 ) {
-    val jalaliBirth=remember(date) { toJalali(date) }
-    var yearText by remember(date) { mutableStateOf(jalaliBirth.first.toString()) }
-    var monthText by remember(date) { mutableStateOf(jalaliBirth.second.toString()) }
-    var dayText by remember(date) { mutableStateOf(jalaliBirth.third.toString()) }
+    var selectedBirth by remember(date) { mutableStateOf(date) }
     var hourText by remember(hour) { mutableStateOf(hour) }
     var minuteText by remember(minute) { mutableStateOf(minute) }
     var cityText by remember(city) { mutableStateOf(city) }
@@ -321,12 +337,8 @@ private val timezoneOptions=listOf(
         Spacer(Modifier.height(18.dp))
         Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                Text("تاریخ تولد شمسی",color=Gold,fontWeight=FontWeight.SemiBold)
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value=yearText,onValueChange={yearText=normalizeDigits(it).filter(Char::isDigit).take(4);saved=false},label={Text("سال")},modifier=Modifier.weight(1.2f),singleLine=true)
-                    OutlinedTextField(value=monthText,onValueChange={monthText=normalizeDigits(it).filter(Char::isDigit).take(2);saved=false},label={Text("ماه")},modifier=Modifier.weight(1f),singleLine=true)
-                    OutlinedTextField(value=dayText,onValueChange={dayText=normalizeDigits(it).filter(Char::isDigit).take(2);saved=false},label={Text("روز")},modifier=Modifier.weight(1f),singleLine=true)
-                }
+                Text("تاریخ تولد",color=Gold,fontWeight=FontWeight.SemiBold)
+                GregorianDateSelector("تاریخ میلادی تولد",selectedBirth) { selectedBirth=it;saved=false }
                 Text("ساعت تولد (در صورت اطلاع)",color=Gold,fontWeight=FontWeight.SemiBold)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value=hourText,onValueChange={hourText=normalizeDigits(it).filter(Char::isDigit).take(2);saved=false},label={Text("ساعت ۰ تا ۲۳")},modifier=Modifier.weight(1f),singleLine=true)
@@ -338,26 +350,25 @@ private val timezoneOptions=listOf(
                 if(saved) Text("اطلاعات تولد ذخیره شد ✓",color=Gold,fontSize=13.sp)
                 Button(onClick={
                     val parsed=runCatching {
-                        val d=fromJalali(yearText.toInt(),monthText.toInt(),dayText.toInt())
                         val h=hourText.ifBlank { "12" }.toInt()
                         val min=minuteText.ifBlank { "0" }.toInt()
                         require(h in 0..23 && min in 0..59)
-                        Triple(d,h,min)
+                        Triple(selectedBirth,h,min)
                     }
                     if(parsed.isSuccess) {
                         val v=parsed.getOrThrow(); save(v.first,v.second,v.third,cityText.trim(),timeZoneText)
                         error=""; saved=true
-                    } else { error="تاریخ یا ساعت واردشده معتبر نیست؛ نمونه تاریخ شمسی: 1377 / 07 / 21" }
-                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6D55A8))) { Text("ذخیره اطلاعات تولد") }
+                    } else { error="ساعت واردشده معتبر نیست؛ ساعت باید بین ۰۰ تا ۲۳ و دقیقه بین ۰۰ تا ۵۹ باشد." }
+                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF7955A6))) { Text("ذخیره اطلاعات تولد") }
             }
         }
         Spacer(Modifier.height(16.dp))
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(20.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFEDE5D8)),shape=RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text("نمای کلی طالع تو",color=Gold,fontWeight=FontWeight.Bold,fontSize=17.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(sign.symbol+"  نشان خورشیدی: "+sign.name,fontSize=16.sp)
-                Text("عنصر: "+sign.element+"  |  ویژگی نمادین: "+sign.traits,color=Color(0xFFD0CBE1),fontSize=13.sp,lineHeight=22.sp)
+                Text("عنصر: "+sign.element+"  |  ویژگی نمادین: "+sign.traits,color=Color(0xFF5F5868),fontSize=13.sp,lineHeight=22.sp)
                 Spacer(Modifier.height(8.dp))
                 Text("حیوان سال چینی: "+animalFor(date),color=Gold)
                 Text("شهر تولد: "+if(city.isBlank()) "ثبت نشده" else city,color=Color.LightGray,fontSize=12.sp)
@@ -365,7 +376,7 @@ private val timezoneOptions=listOf(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("تاریخ تولد با تقویم شمسی وارد می‌شود و در حافظه به تاریخ استاندارد میلادی تبدیل می‌شود. برای محاسبه موقعیت سیارات، منطقه زمانی تولد هم ثبت می‌شود. برای طالع صعودی و خانه‌ها، مختصات دقیق شهر تولد نیز لازم است.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp,textAlign=TextAlign.Center)
+        Text("تاریخ تولد را با تقویم میلادی انتخاب کن. برای محاسبه موقعیت سیارات، منطقه زمانی تولد هم ثبت می‌شود. برای طالع صعودی و خانه‌ها، مختصات دقیق شهر تولد نیز لازم است.",color=Color(0xFF6D6675),fontSize=11.sp,lineHeight=19.sp,textAlign=TextAlign.Center)
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -373,7 +384,7 @@ private val timezoneOptions=listOf(
 @Composable private fun GenderSelector(label:String,value:String,onChange:(String)->Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
-        Text(label,color=Color(0xFFBDB7D4),fontSize=11.sp)
+        Text(label,color=Color(0xFF6D6675),fontSize=11.sp)
         Box {
             OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()) { Text(value+"  ▾") }
             DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) {
@@ -394,19 +405,15 @@ private data class CompatibilityResult(
 @Composable private fun CompatibilityContent(defaultBirth:LocalDate) {
     var relation by remember { mutableStateOf("دوست‌دختر و دوست‌پسر") }
     var relationMenu by remember { mutableStateOf(false) }
-    val defaultJalali=remember(defaultBirth) { toJalali(defaultBirth) }
+    var firstBirth by remember(defaultBirth) { mutableStateOf(defaultBirth) }
+    var secondBirth by remember { mutableStateOf<LocalDate?>(null) }
     var firstGender by remember { mutableStateOf("تعیین نشده") }
     var secondGender by remember { mutableStateOf("تعیین نشده") }
-    var firstYear by remember(defaultBirth) { mutableStateOf(defaultJalali.first.toString()) }
-    var firstMonth by remember(defaultBirth) { mutableStateOf(defaultJalali.second.toString()) }
-    var firstDay by remember(defaultBirth) { mutableStateOf(defaultJalali.third.toString()) }
-    var secondYear by remember { mutableStateOf("") }
-    var secondMonth by remember { mutableStateOf("") }
-    var secondDay by remember { mutableStateOf("") }
+
     var result by remember { mutableStateOf<CompatibilityResult?>(null) }
     var error by remember { mutableStateOf("") }
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(18.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFEDE5D8)),shape=RoundedCornerShape(18.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text("نوع رابطه",color=Gold,fontWeight=FontWeight.Bold)
                 Box {
@@ -419,34 +426,19 @@ private data class CompatibilityResult(
                 }
                 Text("نفر اول",color=Gold,fontWeight=FontWeight.Bold)
                 GenderSelector("جنسیت نفر اول",firstGender){firstGender=it;result=null}
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value=firstYear,onValueChange={firstYear=normalizeDigits(it).filter(Char::isDigit).take(4);result=null},label={Text("سال شمسی")},modifier=Modifier.weight(1.2f),singleLine=true)
-                    OutlinedTextField(value=firstMonth,onValueChange={firstMonth=normalizeDigits(it).filter(Char::isDigit).take(2);result=null},label={Text("ماه")},modifier=Modifier.weight(1f),singleLine=true)
-                    OutlinedTextField(value=firstDay,onValueChange={firstDay=normalizeDigits(it).filter(Char::isDigit).take(2);result=null},label={Text("روز")},modifier=Modifier.weight(1f),singleLine=true)
-                }
-                TextButton(onClick={
-                    firstYear=defaultJalali.first.toString()
-                    firstMonth=defaultJalali.second.toString()
-                    firstDay=defaultJalali.third.toString()
-                    result=null
-                }) { Text("قرار دادن تاریخ تولد پروفایل در نفر اول",color=Gold) }
-                Divider(color=Color(0xFF51466F))
+                GregorianDateSelector("تاریخ تولد نفر اول",firstBirth) { firstBirth=it;result=null }
+                TextButton(onClick={firstBirth=defaultBirth;result=null}) { Text("استفاده از تاریخ تولد پروفایل",color=Gold) }
+                Divider(color=Color(0xFFD8CCBA))
                 Text("نفر دوم",color=Gold,fontWeight=FontWeight.Bold)
                 GenderSelector("جنسیت نفر دوم",secondGender){secondGender=it;result=null}
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value=secondYear,onValueChange={secondYear=normalizeDigits(it).filter(Char::isDigit).take(4);result=null},label={Text("سال شمسی")},modifier=Modifier.weight(1.2f),singleLine=true)
-                    OutlinedTextField(value=secondMonth,onValueChange={secondMonth=normalizeDigits(it).filter(Char::isDigit).take(2);result=null},label={Text("ماه")},modifier=Modifier.weight(1f),singleLine=true)
-                    OutlinedTextField(value=secondDay,onValueChange={secondDay=normalizeDigits(it).filter(Char::isDigit).take(2);result=null},label={Text("روز")},modifier=Modifier.weight(1f),singleLine=true)
-                }
+                GregorianDateSelector("تاریخ تولد نفر دوم",secondBirth) { secondBirth=it;result=null }
                 if(error.isNotBlank()) Text(error,color=Color(0xFFFF8B8B),fontSize=12.sp)
                 Button(onClick={
                     val parsed=runCatching {
-                        Pair(
-                            fromJalali(firstYear.toInt(),firstMonth.toInt(),firstDay.toInt()),
-                            fromJalali(secondYear.toInt(),secondMonth.toInt(),secondDay.toInt())
-                        )
+                        require(secondBirth!=null) { "تاریخ نفر دوم را انتخاب کن" }
+                        Pair(firstBirth,secondBirth!!)
                     }
-                    if(parsed.isFailure) error="تاریخ تولد هر دو نفر را به‌درستی وارد کن."
+                    if(parsed.isFailure) error="تاریخ میلادی هر دو نفر را انتخاب کن."
                     else {
                         val firstDate=parsed.getOrThrow().first
                         val secondDate=parsed.getOrThrow().second
@@ -473,23 +465,23 @@ private data class CompatibilityResult(
                         result=CompatibilityResult(firstSign,secondSign,firstDate,secondDate,level,elementNote+" "+relationNote)
                         error=""
                     }
-                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6D55A8))) { Text("مشاهده تحلیل دو نفر") }
+                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF7955A6))) { Text("مشاهده تحلیل دو نفر") }
             }
         }
         result?.let { r ->
-            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(20.dp)) {
+            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFFFFFFF)),shape=RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     Text(relation,color=Gold,textAlign=TextAlign.Center)
                     Text(firstGender+" · "+r.first.symbol+" "+r.first.name+" · "+jalaliText(r.firstDate),textAlign=TextAlign.Center)
                     Text(secondGender+" · "+r.second.symbol+" "+r.second.name+" · "+jalaliText(r.secondDate),textAlign=TextAlign.Center)
-                    Divider(color=Color(0xFF51466F))
+                    Divider(color=Color(0xFFD8CCBA))
                     Text("هماهنگی نمادین",fontSize=13.sp,color=Color.LightGray)
                     Text(r.level,fontSize=27.sp,fontWeight=FontWeight.Bold,color=Gold)
                     Text(r.note,textAlign=TextAlign.Center,lineHeight=24.sp)
                 }
             }
         }
-        Text("این تحلیل سرگرمی نمادین بر اساس نشان خورشیدی است؛ امتیاز علمی یا پیش‌بینی قطعی رابطه نیست.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp)
+        Text("این تحلیل سرگرمی نمادین بر اساس نشان خورشیدی است؛ امتیاز علمی یا پیش‌بینی قطعی رابطه نیست.",color=Color(0xFF6D6675),fontSize=11.sp,lineHeight=19.sp)
     }
 }
 
@@ -507,12 +499,12 @@ private data class CompatibilityResult(
         }
     }
     Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(20.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFEDE5D8)),shape=RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 Text("نقشه نجومی تولد",color=Gold,fontWeight=FontWeight.Bold,fontSize=20.sp)
-                Text("تاریخ: "+jalaliText(birth)+" · ساعت: "+birthHour.padStart(2,'0')+":"+birthMinute.padStart(2,'0'),color=Color.White)
-                Text("منطقه زمانی: "+timeZone,color=Color(0xFFD0CBE1),fontSize=12.sp)
-                Text("شهر: "+if(birthCity.isBlank()) "ثبت نشده" else birthCity,color=Color(0xFFD0CBE1),fontSize=12.sp)
+                Text("تاریخ: "+jalaliText(birth)+" · ساعت: "+birthHour.padStart(2,'0')+":"+birthMinute.padStart(2,'0'),color=Ink)
+                Text("منطقه زمانی: "+timeZone,color=Color(0xFF5F5868),fontSize=12.sp)
+                Text("شهر: "+if(birthCity.isBlank()) "ثبت نشده" else birthCity,color=Color(0xFF5F5868),fontSize=12.sp)
             }
         }
         when {
@@ -520,21 +512,90 @@ private data class CompatibilityResult(
             else -> {
                 Text("جایگاه خورشید، ماه و سیارات",color=Gold,fontWeight=FontWeight.Bold,fontSize=16.sp)
                 positions.getOrThrow().forEach { p ->
-                    Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(14.dp)) {
+                    Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFFFFFFF)),shape=RoundedCornerShape(14.dp)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically) {
                             Text(p.name,modifier=Modifier.weight(1f),fontWeight=FontWeight.Medium)
                             Text(p.sign.symbol+" "+p.sign.name,color=Gold,modifier=Modifier.weight(1f),textAlign=TextAlign.Center)
-                            Text(String.format(Locale.US,"%.2f°",p.degreeInSign),color=Color(0xFFD0CBE1),modifier=Modifier.weight(0.7f),textAlign=TextAlign.End)
+                            Text(String.format(Locale.US,"%.2f°",p.degreeInSign),color=Color(0xFF5F5868),modifier=Modifier.weight(0.7f),textAlign=TextAlign.End)
                         }
                     }
                 }
             }
         }
-        Text("موقعیت‌ها با Astronomy Engine محاسبه می‌شوند؛ دقت مدل سیارات در حدود یک دقیقه قوسی گزارش شده است. تفسیر طالع‌بینی جنبه نمادین و سرگرمی دارد.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp)
-        Text("طالع صعودی و خانه‌های نجومی هنوز نمایش داده نمی‌شوند؛ برای آن‌ها مختصات جغرافیایی دقیق محل تولد لازم است.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp)
+        Text("موقعیت‌ها با Astronomy Engine محاسبه می‌شوند؛ دقت مدل سیارات در حدود یک دقیقه قوسی گزارش شده است. تفسیر طالع‌بینی جنبه نمادین و سرگرمی دارد.",color=Color(0xFF6D6675),fontSize=11.sp,lineHeight=19.sp)
+        Text("طالع صعودی و خانه‌های نجومی هنوز نمایش داده نمی‌شوند؛ برای آن‌ها مختصات جغرافیایی دقیق محل تولد لازم است.",color=Color(0xFF6D6675),fontSize=11.sp,lineHeight=19.sp)
     }
 }
 
+
+private data class FortuneProfile(val name:String,val overview:String,val love:String,val work:String,val wellbeing:String,val advice:String)
+private val monthlyFortunes=listOf(
+FortuneProfile("فروردین","آغاز چرخه‌ای تازه برای بازتعریف هدف‌هاست. انرژی شروع بالاست، اما نتیجه زمانی می‌ماند که برنامه را مرحله‌به‌مرحله پیش ببری.","در رابطه‌ها صریح‌تر حرف بزن؛ گفت‌وگوی آرام می‌تواند فاصله‌ای قدیمی را کم کند. مجردها به شناخت تدریجی فرصت بدهند.","برای شروع پروژه یا یادگیری مهارت تازه مناسب است. پیش از خرج بزرگ، بودجه و زمان لازم را بنویس.","از شتاب‌زدگی و کم‌خوابی دوری کن؛ پیاده‌روی و نظم خواب به حفظ انرژی کمک می‌کند.","یک هدف مهم انتخاب کن و برای آن سه قدم کوچک تعیین کن."),
+FortuneProfile("اردیبهشت","ماه تثبیت و ساختن پایه‌های محکم است. به جای تغییر ناگهانی، روی چیزی که شروع کرده‌ای تمرکز کن.","ثبات و توجه‌های کوچک اثر بیشتری از وعده‌های بزرگ دارند. درباره توقعات مالی و عاطفی شفاف باش.","پیگیری قراردادها، پس‌انداز و سامان‌دادن کارهای نیمه‌تمام برجسته است. تصمیم مالی را با مقایسه گزینه‌ها بگیر.","به بدن فرصت بازیابی بده و برنامه استراحتت را منظم کن.","چیزی را که ارزشمند است حفظ کن، اما از تغییر منطقی نترس."),
+FortuneProfile("خرداد","ماه ارتباط، یادگیری و تبادل ایده‌هاست. چند فرصت ممکن است هم‌زمان توجهت را جلب کند؛ اولویت‌بندی کلید موفقیت است.","پیام یا دیداری می‌تواند سوءتفاهمی را روشن کند. به جای حدس‌زدن، سؤال روشن بپرس و خوب گوش بده.","مذاکره، آموزش و همکاری گروهی نتیجه‌بخش‌اند؛ قولی نده که از انجامش مطمئن نیستی.","ذهن شلوغ را با وقفه‌های کوتاه و کاهش استفاده بی‌وقفه از صفحه‌نمایش آرام کن.","پیش از پذیرفتن پیشنهاد تازه، جزئیات و تعهدهایش را بررسی کن."),
+FortuneProfile("تیر","توجه به خانه، خانواده و امنیت عاطفی پررنگ می‌شود. میان مراقبت از دیگران و نیازهای خودت تعادل بساز.","زمان مناسبی برای ترمیم دلخوری‌هاست. مرزهای شخصی را محترمانه حفظ کن.","کارهای پشت‌صحنه و برنامه‌ریزی بلندمدت بهتر از ریسک عجولانه جواب می‌دهند. هزینه‌های خانه را بازبینی کن.","به آرامش روانی، خواب کافی و محیط امن اهمیت بده؛ همه مسئولیت‌ها را تنهایی برندار.","درخواست کمک را نشانه ضعف ندان و برای خودت زمان کنار بگذار."),
+FortuneProfile("مرداد","ماه دیده‌شدن توانایی‌ها و ابراز خلاقیت است. اعتمادبه‌نفس مفید است، به شرطی که جای شنیدن نظر دیگران را نگیرد.","گرمی و توجه رابطه را زنده می‌کند؛ از رقابت و توقع تأیید دائمی فاصله بگیر.","ارائه ایده و نمایش نمونه‌کار می‌تواند نتیجه‌بخش باشد. موفقیت را با عمل پشتیبانی کن.","فعالیت بدنی منظم انرژی را متعادل می‌کند؛ فشار بیش از حد به خودت وارد نکن.","توانایی‌ات را نشان بده، اما سهم دیگران را هم به رسمیت بشناس."),
+FortuneProfile("شهریور","ماه اصلاح، نظم و توجه به جزئیات است. کارهای عقب‌افتاده را دسته‌بندی کن و پیشرفت واقعی را معیار بگیر.","با انتقاد تند رابطه را فرسوده نکن. نیازت را مشخص و مهربان بیان کن.","بازبینی حساب‌ها، اصلاح فرایندها و تکمیل کارهای ناقص در اولویت است. جزئیات قرارداد را بخوان.","به نشانه‌های خستگی توجه کن و برنامه‌ای واقع‌بینانه برای استراحت داشته باش.","یک کار نیمه‌تمام را کامل کن؛ لازم نیست همه چیز را یک‌باره اصلاح کنی."),
+FortuneProfile("مهر","ماه همکاری، تعادل و تصمیم‌های دوطرفه است. پیشرفت از راه مشارکت و شنیدن دیدگاه‌های متفاوت آسان‌تر می‌شود.","برای روشن‌کردن وضعیت یک رابطه یا حل اختلاف فرصت مناسبی است. انصاف را با نادیده‌گرفتن خواسته‌های خودت اشتباه نگیر.","همکاری، مشتری‌یابی و توافق‌های کاری برجسته‌اند. پیش از امضا، مسئولیت هر طرف را روشن کن.","تعادل میان کار و استراحت را جدی بگیر و از انباشتن تنش دوری کن.","در تصمیم مشترک، منافع خودت و پیامد انتخاب برای دیگران را بسنج."),
+FortuneProfile("آبان","ماه تمرکز و کنارزدن ابهام‌هاست. موضوعی که مدتی نادیده گرفته‌ای نیاز به رسیدگی صادقانه دارد.","اعتماد با رفتار پیوسته ساخته می‌شود. از آزمودن طرف مقابل دوری کن و درباره نگرانی‌ها حرف بزن.","پژوهش، بررسی داده‌ها و حل مسئله‌های پیچیده نتیجه می‌دهد. ریسک مالی مبهم را نپذیر.","فشارهای درونی را انکار نکن؛ نوشتن افکار یا صحبت با فردی قابل اعتماد کمک می‌کند.","واقعیت را همان‌طور که هست ببین و سپس تصمیم بگیر."),
+FortuneProfile("آذر","ماه گسترش افق‌ها، تجربه تازه و یادگیری است. سفر یا آشنایی با دیدگاه جدید می‌تواند الهام‌بخش باشد.","رابطه به فضای تنفس و تجربه مشترک نیاز دارد. آزادی را با بی‌توجهی اشتباه نگیر.","برای توسعه بازار و آموزش مناسب است. پیش از هزینه‌کردن برای فرصت تازه، بازده واقعی را بسنج.","تحرک و حضور در فضای باز حال‌وهوایت را بهتر می‌کند؛ مراقب پراکندگی انرژی باش.","یک تجربه تازه انتخاب کن، اما تعهدهای فعلی را نیمه‌کاره رها نکن."),
+FortuneProfile("دی","ماه مسئولیت‌پذیری، هدف‌گذاری و ساختن اعتبار است. نتیجه‌های بزرگ با انضباط و استمرار به دست می‌آیند.","به جای فرض‌کردن اینکه دیگران نیازهایت را می‌دانند، درباره زمان و توجه موردنیازت صحبت کن.","برای برنامه مالی و پیگیری هدف‌های شغلی مناسب است. از پذیرش بار بیش از توان بپرهیز.","کار زیاد را با ارزشمندی خودت یکی نکن؛ استراحت بخشی از موفقیت است.","برای هدف اصلی‌ات زمان ثابت هفتگی تعیین کن و پیشرفت را ثبت کن."),
+FortuneProfile("بهمن","ماه نوآوری، استقلال و نگاه متفاوت است. ایده‌ای غیرمعمول می‌تواند مفید باشد اگر آن را با واقعیت آزمایش کنی.","دوستی و گفت‌وگوی فکری به رابطه جان می‌دهد؛ حضور عاطفی و توجه عملی را فراموش نکن.","فناوری، شبکه‌سازی و روش‌های تازه کارکردن برجسته‌اند. پیش از کنارگذاشتن روش قدیمی، آزمایش کوچک انجام بده.","به ریتم خواب و فاصله‌گرفتن از شلوغی دیجیتال توجه کن.","ایده متفاوتت را در مقیاس کوچک امتحان کن و از بازخورد واقعی استفاده کن."),
+FortuneProfile("اسفند","ماه جمع‌بندی، رهاکردن بارهای اضافه و آماده‌شدن برای چرخه تازه است. احساسات را جدی بگیر، اما تصمیم را بی‌پایان عقب نینداز.","بخشش و همدلی می‌تواند رابطه را نرم‌تر کند؛ با این حال مرز سالم را حفظ کن.","حساب کارهای انجام‌شده را ببند، تعهدها را مرور کن و برای مرحله بعد برنامه بساز.","به استراحت، آرامش ذهن و کاهش فشارهای انباشته اهمیت بده.","آنچه تمام شده را با احترام ببند و برای شروع بعدی فضا ایجاد کن.")
+)
+private val animalFortunes=listOf(
+FortuneProfile("موش","سال برنامه‌ریزی هوشمند و استفاده از فرصت‌های کوچک است. سرعت عمل مزیت توست، اما تصمیم عجولانه انرژی‌ات را پراکنده می‌کند.","توجه به جزئیات و گفت‌وگوی صادقانه اعتماد می‌سازد. از چندپهلو حرف‌زدن دوری کن.","شبکه ارتباطی و مدیریت منابع به کمکت می‌آید. درآمد و هزینه را ثبت کن.","ذهن پرمشغله را با خواب منظم و وقفه‌های کوتاه آرام کن.","فرصت‌ها را یادداشت کن و فقط دو مورد را با برنامه دنبال کن."),
+FortuneProfile("گاو","سال پایداری و پیشرفت آهسته اما قابل اتکاست. تلاش پیوسته بیشتر از حرکت نمایشی نتیجه می‌دهد.","وفاداری و ثبات نقطه قوت توست؛ انعطاف و ابراز احساسات را نیز فراموش نکن.","پس‌انداز و تکمیل پروژه‌های بلندمدت مناسب است. از لجاجت در مذاکره بپرهیز.","به استراحت منظم در کنار کار سخت توجه کن.","پیشرفت را هفتگی بسنج و در صورت نیاز روش را اصلاح کن."),
+FortuneProfile("ببر","سال جسارت و تصمیم‌های بزرگ است، اما شجاعت با سنجیدن پیامدها همراه می‌شود. رقابت را به همکاری تبدیل کن.","شور و جذابیت تو بالاست؛ به نیاز طرف مقابل و پرهیز از واکنش تند توجه کن.","برای رهبری و آغاز پروژه مناسب است. ریسک را مرحله‌ای کن و پشتوانه مالی داشته باش.","انرژی زیاد را با فعالیت بدنی و زمان بازیابی متعادل کن.","پیش از تصمیم بزرگ، یک سناریوی جایگزین آماده داشته باش."),
+FortuneProfile("خرگوش","سال آرام‌سازی فضا، تقویت پیوندها و رشد تدریجی است. دیپلماسی راه‌گشاست، به شرط آنکه از تصمیم‌گیری فرار نکنی.","مهربانی رابطه را عمیق‌تر می‌کند. خواسته‌هایت را روشن بیان کن و از راضی نگه‌داشتن همه خسته نشو.","همکاری‌های آرام و دقیق بهتر از رقابت پرتنش جواب می‌دهند. توافق‌ها را روشن نگه دار.","برای آرامش ذهن و دوری از تنش‌های فرساینده وقت بگذار.","برای موضوع مهم، زمان تصمیم مشخص تعیین کن."),
+FortuneProfile("اژدها","سال بلندپروازی و دیده‌شدن است. ظرفیت شروع بزرگ وجود دارد، اما استمرار و جزئیات نتیجه را می‌سازند.","گرمای حضور تو اثرگذار است؛ رابطه را صحنه اثبات قدرت نکن و به برابری توجه کن.","برای توسعه کسب‌وکار و مسئولیت تازه مناسب است. تیم و منابع لازم را فراهم کن.","فشار هدف‌های بزرگ را با استراحت و تقسیم کار مدیریت کن.","یک هدف بلند انتخاب کن و آن را به مرحله‌های قابل سنجش بشکن."),
+FortuneProfile("مار","سال بینش، صبر و حرکت حساب‌شده است. پیش از آشکارکردن برنامه‌ها، اطلاعات را کامل کن و از تحلیل بیش از حد دوری کن.","عمق عاطفی می‌تواند پیوندی محکم بسازد؛ شک و سکوت طولانی را جای گفت‌وگوی شفاف ننشان.","پژوهش، مذاکره و تصمیم‌های دقیق مالی برجسته‌اند. پیشنهادهای مبهم را با احتیاط بررسی کن.","خلوت و تمرکز مفید است، اما انزوا و نگرانی مداوم را جایگزین ارتباط سالم نکن.","به شهودت گوش بده، سپس آن را با شواهد و واقعیت بررسی کن."),
+FortuneProfile("اسب","سال حرکت، تجربه و استقلال است. فرصت‌های تازه زیاد می‌شوند؛ انتخاب مسیر مهم‌تر از سرعت است.","رابطه به صداقت و فضای شخصی نیاز دارد. درباره تعهد و انتظارها زودتر گفت‌وگو کن.","سفر کاری، فروش و فعالیت پویا می‌تواند رشد ایجاد کند. زمان و هزینه را حساب کن.","مراقب خستگی ناشی از برنامه فشرده باش.","قبل از شروع مسیر تازه، مقصد و معیار موفقیت را مشخص کن."),
+FortuneProfile("بز","سال خلاقیت، همدلی و تقویت امنیت درونی است. با حمایت درست می‌توانی ایده‌ها را به نتیجه برسانی.","لطافت تو ارزشمند است؛ نیازهایت را پنهان نکن و مسئولیت احساس دیگران را یک‌تنه بر دوش نگیر.","کار هنری و پروژه گروهی فرصت‌سازند. ارزش زمان و مهارتت را دست‌کم نگیر.","محیط آرام و ارتباط‌های امن به تعادل تو کمک می‌کنند.","برای ایده‌ات یک خروجی کوچک و واقعی بساز و ارائه کن."),
+FortuneProfile("میمون","سال خلاقیت، یادگیری سریع و حل مسئله است. ذهن چابک تو فرصت‌ها را می‌بیند، اما پراکندگی مانع تکمیل کارها می‌شود.","شوخ‌طبعی پیوند می‌سازد؛ در موضوع جدی، احساسات طرف مقابل را سبک نشمار.","فناوری، تجارت و مذاکره میدان مناسبی است. پیش از شروع پروژه تازه، کارهای قبلی را تمام کن.","برای تمرکز، زمان‌های بدون حواس‌پرتی در نظر بگیر.","هر بار فقط یک پروژه اصلی را تا مرحله ارائه پیش ببر."),
+FortuneProfile("خروس","سال نظم، مهارت و دیده‌شدن کیفیت کار است. دقت تو مزیت است، اما سخت‌گیری بیش از حد رابطه را فرسوده می‌کند.","صداقت و وفاداری مهم‌اند؛ انتقاد را با لحنی مهربان مطرح کن.","بهبود کیفیت و ارائه حرفه‌ای جایگاهت را تقویت می‌کند. موفقیت را با همکاری پایدار بساز.","بین مسئولیت و استراحت توازن ایجاد کن.","کیفیت را حفظ کن، اما برای تمام‌کردن کار ضرب‌الاجل بگذار."),
+FortuneProfile("سگ","سال تعهد، اعتماد و ساختن رابطه‌های قابل اتکاست. مراقب باش بار همه را به دوش نکشی.","وفاداری با گفت‌وگوی صریح کامل می‌شود. دلخوری را پیش از انباشته‌شدن مطرح کن.","همکاری بلندمدت نتیجه می‌دهد. شرایط کاری و مرز مسئولیت‌ها را روشن نگه دار.","برای خودت نیز همان مراقبتی را در نظر بگیر که به دیگران می‌دهی.","به تعهد مهم وفادار بمان، اما مسئولیت اضافی را بی‌بررسی نپذیر."),
+FortuneProfile("خوک","سال بهره‌بردن از دستاوردها، سخاوت و لذت متعادل است. خوش‌بینی کمک‌کننده است؛ در خرج و اعتماد سنجیده عمل کن.","گرمی و بخشندگی رابطه را شیرین می‌کند؛ انتظار ناگفته و فداکاری یک‌طرفه را کنار بگذار.","برای تثبیت درآمد و تبدیل مهارت به منفعت مناسب است. پیش از خرید سقف هزینه تعیین کن.","لذت و استراحت را با عادت‌های سالم همراه کن.","از موفقیت‌ها لذت ببر، اما بخشی از منابع را برای آینده کنار بگذار.")
+)
+@Composable private fun ForecastContent(title:String,birth:LocalDate) {
+    val isYear=title=="فال سالانه"
+    var selectedMonth by remember { mutableIntStateOf(toJalali(LocalDate.now()).second) }
+    var selectedAnimal by remember(birth) { mutableStateOf(animalFor(birth).substringBefore(" ")) }
+    var menu by remember { mutableStateOf(false) }
+    val months=persianMonths
+    val current=if(isYear) animalFortunes.first{it.name==selectedAnimal} else monthlyFortunes[selectedMonth-1]
+    Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFEDE5D8)),shape=RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(if(isYear) "فال سال بر اساس حیوان سال تولد" else "فال ماه‌های سال شمسی",color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold)
+                Text(if(isYear) "حیوان سال تولدت را انتخاب کن تا تعبیر اختصاصی همان نماد را ببینی." else "ماه موردنظرت را انتخاب کن؛ هر ماه تعبیر جداگانه دارد.",color=Muted,fontSize=12.sp,lineHeight=19.sp)
+                Box {
+                    OutlinedButton(onClick={menu=true},modifier=Modifier.fillMaxWidth()) { Text(if(isYear) selectedAnimal else months[selectedMonth-1],color=Ink) }
+                    DropdownMenu(expanded=menu,onDismissRequest={menu=false}) {
+                        (if(isYear) animalFortunes.map{it.name} else months).forEachIndexed { index,item ->
+                            DropdownMenuItem(text={Text(item)},onClick={if(isYear) selectedAnimal=item else selectedMonth=index+1;menu=false})
+                        }
+                    }
+                }
+            }
+        }
+        Text(if(isYear) "فال سال ${current.name}" else "فال ماه ${current.name}",color=Gold,fontWeight=FontWeight.Bold,fontSize=21.sp)
+        Text(current.overview,color=Ink,fontSize=15.sp,lineHeight=27.sp)
+        ForecastSection("عشق و روابط","♡",current.love)
+        ForecastSection("کار و امور مالی","◈",current.work)
+        ForecastSection("حال خوب و تندرستی","✧",current.wellbeing)
+        ForecastSection("پیام و پیشنهاد این دوره","☼",current.advice)
+        Text("این مطالب طالع‌بینی نمادین و برای سرگرمی و خوداندیشی‌اند؛ پیش‌بینی قطعی یا مبنای تصمیم مالی و پزشکی نیستند.",color=Muted,fontSize=11.sp,lineHeight=18.sp)
+    }
+}
+@Composable private fun ForecastSection(title:String,icon:String,body:String) {
+    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+            Text("$icon  $title",color=Gold,fontWeight=FontWeight.Bold,fontSize=15.sp)
+            Text(body,color=Ink,fontSize=14.sp,lineHeight=25.sp)
+        }
+    }
+}
 @Composable private fun Detail(title:String,sign:Zodiac,birth:LocalDate,today:LocalDate,birthHour:String,birthMinute:String,birthCity:String,birthTimeZone:String,back:()->Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         TextButton(onClick=back){Text("→ بازگشت",color=Gold)}
@@ -563,38 +624,53 @@ private data class CompatibilityResult(
             else->"این بخش در نسخه‌های بعدی کامل‌تر می‌شود."
         }
         when(title) {
+            "فال ماهانه","فال سالانه" -> ForecastContent(title,birth)
             "سازگاری دو نفر" -> CompatibilityContent(birth)
             "چارت تولد" -> BirthChartContent(birth,birthHour,birthMinute,birthCity,birthTimeZone)
             "فال حافظ" -> HafezContent()
-            else -> Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(22.dp)){Column(Modifier.padding(20.dp)){Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(14.dp));Text(body,color=Color(0xFFF0EDFA),fontSize=15.sp,lineHeight=28.sp)}}
+            else -> Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFFFFFFF)),shape=RoundedCornerShape(22.dp)){Column(Modifier.padding(20.dp)){Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(14.dp));Text(body,color=Color(0xFF302B3D),fontSize=15.sp,lineHeight=28.sp)}}
         }
     }
 }
 
 
-private fun hafezInterpretation(poem:HafezPoem,intention:String):String {
-    val s=poem.meaning
-    fun hasAny(vararg words:String)=words.any { s.contains(it) }
-    val theme=when {
-        hasAny("عشق","عاشق","معشوق","یار","وصال","فراق","جدایی","دیدار") ->
-            "مضمون این غزل به دلبستگی، انتظار و کیفیت رابطه اشاره دارد."
-        hasAny("رنج","دشواری","بلا","صبر","امید","نجات","طوفان","سختی") ->
-            "مضمون این غزل از گذر از دشواری‌ها با امید و پایداری می‌گوید."
-        hasAny("ریا","سالوس","ظاهر","صداقت","زاهد","تقوا") ->
-            "مضمون این غزل بر صداقت، شناخت حقیقت و دوری از ظاهرسازی تأکید دارد."
-        hasAny("فرصت","روزگار","عمر","بهار","گل","خزان","زمان") ->
-            "مضمون این غزل یادآور گذر زمان و ارزش استفاده آگاهانه از فرصت‌هاست."
-        else -> "این غزل دعوتی به تأمل، شناخت خواسته‌های درونی و نگاه دوباره به شرایط است."
-    }
-    val advice=when(intention) {
-        "عشق و رابطه" -> "در رابطه، خواسته‌هایت را روشن و محترمانه بیان کن؛ به رفتار و تعهد دوطرفه بیشتر از حدس و نشانه‌ها تکیه کن."
-        "کار و پول" -> "در کار و مسائل مالی، پیش از تصمیم عجولانه اطلاعات را کامل کن و برای پیشرفت، قدمی واقع‌بینانه بردار."
-        "تصمیم مهم" -> "برای تصمیم پیش رو، جوانب مختلف و پیامدهای هر انتخاب را بسنج؛ شعر را الهام بگیر، نه حکم قطعی."
-        else -> "برای نیتت ببین کدام بخش شعر با شرایط واقعی تو ارتباط دارد؛ تصمیم نهایی را با خرد و آگاهی بگیر."
-    }
-    return "$theme $advice"
-}
 
+private fun hafezInterpretation(poem:HafezPoem,intention:String):String {
+    val source=(poem.meaning+" "+poem.verses).lowercase()
+    fun hasAny(vararg words:String)=words.any { source.contains(it) }
+    val theme=when {
+        hasAny("وصال","فراق","جدایی","دیدار","هجر","یار","معشوق","عاشق","دلدار")->"عشق و دلتنگی"
+        hasAny("صبر","رنج","بلا","دشواری","غم","اندوه","طوفان","محنت")->"صبر در دشواری"
+        hasAny("ریا","سالوس","زاهد","تظاهر","خرقه","خانقاه","واعظ")->"صداقت و دوری از ظاهرسازی"
+        hasAny("بهار","گل","بلبل","نسیم","خزان","صبح","سحر")->"فرصت و تازگی"
+        hasAny("راز","سر","نهان","آگاه","خرد","عقل","دانش")->"شناخت و روشن‌شدن حقیقت"
+        hasAny("بخت","اقبال","دولت","طالع","ستاره","چرخ")->"بخت و دگرگونی روزگار"
+        hasAny("سفر","راه","منزل","کاروان","رهرو","مقصد")->"مسیر و انتخاب"
+        hasAny("می","ساقی","مستی","خرابات","مغان","شاد")->"رهایی از قیدها و شادی"
+        hasAny("وفا","پیمان","عهد","جفا","بی‌وفا","مهربان")->"وفاداری و اعتماد"
+        else->"تأمل در خواسته و نیت"
+    }
+    val readings=when(theme) {
+        "عشق و دلتنگی"->listOf("این غزل از کشش قلبی و فاصله‌ای می‌گوید که هنوز در ذهن تو زنده است. عجله برای گرفتن پاسخ نکن؛ ارزش رابطه را از رفتار دوطرفه و آمادگی برای نزدیک‌شدن بسنج.","در تصویر این غزل، عشق با انتظار و آزمون همراه است. اگر چشم‌انتظار کسی هستی، تنها به وعده تکیه نکن؛ نشانه اصلی توجه و قدم واقعی اوست.","غزل یادآوری می‌کند که دلبستگی بدون آرامش فرسوده‌کننده می‌شود. احساست را انکار نکن، اما عزت‌نفس و مرزهای خودت را هم نگه دار.")
+        "صبر در دشواری"->listOf("مضمون غزل عبور از تنگنا را با شکیبایی پیوند می‌دهد. مسئله سنگین را به چند گام کوچک تقسیم کن و برای کمک‌گرفتن تردید نداشته باش.","این فال دعوت به دوام‌آوردن آگاهانه است، نه تحمل بی‌پایان. ببین کدام بخش شرایط در اختیار توست و انرژی‌ات را همان‌جا خرج کن.","پیام شعر آن است که وضعیت امروز تمام داستان نیست. از تصمیم ناگهانی در اوج ناراحتی پرهیز کن و پس از روشن‌شدن اطلاعات دوباره ارزیابی کن.")
+        "صداقت و دوری از ظاهرسازی"->listOf("غزل میان ظاهر و حقیقت تفاوت می‌گذارد. در موضوع نیتت، به حرف‌های زیبا کمتر و به رفتار ثابت و قابل سنجش بیشتر توجه کن.","پیام شعر رهاشدن از قضاوت دیگران و بازگشت به صداقت درونی است. تصمیمی بگیر که بتوانی با وجدان خودت درباره‌اش راحت باشی.","این فال هشدار می‌دهد پنهان‌کردن حقیقت مسئله را پیچیده‌تر می‌کند. راه روشن‌تر، گفت‌وگوی بی‌پرده اما محترمانه است.")
+        "فرصت و تازگی"->listOf("تصویرهای طبیعت در این غزل یادآور گذرا بودن فرصت‌هاست. اگر کاری را عقب انداخته‌ای، همین حالا یک قدم عملی و کوچک بردار.","این فال از نو شدن فضا و بازشدن دریچه‌ای تازه می‌گوید. برای دیدن فرصت، از عادت یا دلخوری کهنه کمی فاصله بگیر.","پیام غزل لذت‌بردن از لحظه همراه با دوراندیشی است. شادی را به آینده نامعلوم موکول نکن، اما مسئولیت‌های مهم را نیز فراموش نکن.")
+        "شناخت و روشن‌شدن حقیقت"->listOf("غزل تو را به مکث و دیدن لایه پنهان ماجرا دعوت می‌کند. پیش از نتیجه‌گیری، اطلاعات ناقص را کامل کن و میان ترس و واقعیت فرق بگذار.","پیام فال جست‌وجوی پاسخ بیرون از هیاهوست. نظر فردی آگاه و بی‌طرف را بشنو، اما تصمیم نهایی را با بررسی خودت بگیر.","این شعر بر آگاهی به‌جای شتاب تأکید دارد. شاید پاسخ با پرسیدن یک سؤال درست یا بررسی جزئیات نادیده روشن شود.")
+        "بخت و دگرگونی روزگار"->listOf("غزل از تغییرپذیری روزگار می‌گوید؛ نه موفقیت همیشگی است و نه دشواری ابدی. برای فرصت احتمالی آماده باش، اما همه چیز را به شانس واگذار نکن.","پیام فال انعطاف در برابر تغییر است. اگر برنامه‌ای طبق انتظار پیش نرفته، مسیر جایگزین را بررسی کن.","این غزل یادآوری می‌کند زمان‌بندی همیشه مطابق میل ما نیست. سهم خودت را انجام بده و نتیجه را با واقع‌بینی بپذیر.")
+        "مسیر و انتخاب"->listOf("تصویر راه و سفر در غزل به تصمیمی اشاره می‌کند که نیازمند جهت روشن است. مقصد را مشخص کن و مراقب باش با هر مانع مسیرت را عوض نکنی.","این فال می‌گوید حرکت بدون شناخت مقصد خسته‌کننده است. پیش از انتخاب، ببین کدام راه با ارزش‌ها و توان واقعی تو هماهنگ‌تر است.","پیام شعر توجه به همراهان و نشانه‌های مسیر است. از تجربه افراد قابل اعتماد استفاده کن، ولی مسئولیت انتخاب را به دیگران نسپار.")
+        "رهایی از قیدها و شادی"->listOf("غزل دعوت به سبک‌ترشدن و رهاکردن سخت‌گیری‌های بی‌فایده دارد. شادی را در چیزهای ساده پیدا کن، بی‌آنکه مسئولیت‌های مهم را نادیده بگیری.","پیام فال فاصله‌گرفتن از قضاوت‌های فرساینده است. ببین کدام محدودیت از ترس یا عادت آمده و آیا هنوز ضرورتی دارد.","این شعر از گشودگی و تجربه زندگی می‌گوید. فرصتی برای تجدید انرژی بساز و از افراط در تصمیم یا خرج دوری کن.")
+        "وفاداری و اعتماد"->listOf("غزل اعتماد را موضوعی جدی می‌بیند. در نیتت، به قولی تکیه کن که در عمل هم پشتیبانی شده باشد.","پیام فال ترمیم اعتماد از راه رفتار پیوسته است. اگر دلخوری وجود دارد، درباره اتفاق مشخص حرف بزن نه اینکه شخصیت یکدیگر را قضاوت کنید.","این غزل یادآوری می‌کند وفاداری یک‌طرفه کافی نیست. رابطه سالم به احترام، مسئولیت‌پذیری و تلاش هر دو طرف نیاز دارد.")
+        else->listOf("این غزل بیش از آنکه پاسخ آماده بدهد، آینه‌ای برای نیت توست. ببین کدام تصویر یا بیت با وضعیت واقعی‌ات پیوند دارد.","پیام فال روشن‌کردن خواسته اصلی است. مسئله را در یک جمله بنویس و مشخص کن چه چیزی در اختیار توست و چه چیزی نیست.","این شعر دعوت به بازنگری است؛ پاسخ را از یک نشانه قطعی انتظار نداشته باش. واقعیت‌ها، تجربه و آرامش خودت را کنار هم بگذار.")
+    }
+    val index=Math.floorMod(poem.id*31+poem.meaning.hashCode(),readings.size)
+    val context=when(intention) {
+        "عشق و رابطه"->"در نیت عاطفی: به احترام متقابل، گفت‌وگوی روشن و رفتار واقعی توجه کن."
+        "کار و پول"->"در نیت کاری و مالی: پیش از تعهد یا هزینه، اطلاعات و پیامدها را بررسی کن."
+        "تصمیم مهم"->"برای تصمیم پیش رو: گزینه‌ها را بنویس و پیامد کوتاه‌مدت و بلندمدت هرکدام را بسنج."
+        else->"برای نیت کلی: این برداشت را با شرایط واقعی خودت تطبیق بده و از آن برای تأمل استفاده کن."
+    }
+    return "مضمون این غزل: $theme.\n\n${readings[index]}\n\n$context"
+}
 @Composable private fun HafezContent() {
     val context=LocalContext.current
     val poems=remember(context) { loadHafezPoems(context) }
@@ -603,10 +679,10 @@ private fun hafezInterpretation(poem:HafezPoem,intention:String):String {
     var intentionMenu by remember { mutableStateOf(false) }
     val haptic=LocalHapticFeedback.current
     Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(22.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFEDE5D8)),shape=RoundedCornerShape(22.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                 Text("فال حافظ با نیت تو",color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold)
-                Text("چند لحظه آرام باش و نیت کن. موضوع نیتت را انتخاب کن، سپس انگشتت را روی مهر حافظ بگذار.",color=Color(0xFFD0CBE1),textAlign=TextAlign.Center,fontSize=13.sp,lineHeight=22.sp)
+                Text("چند لحظه آرام باش و نیت کن. موضوع نیتت را انتخاب کن، سپس انگشتت را روی مهر حافظ بگذار.",color=Color(0xFF5F5868),textAlign=TextAlign.Center,fontSize=13.sp,lineHeight=22.sp)
                 Spacer(Modifier.height(10.dp))
                 Box {
                     OutlinedButton(onClick={intentionMenu=true},modifier=Modifier.fillMaxWidth()) { Text("موضوع نیت: "+intention+"  ▾") }
@@ -620,7 +696,7 @@ private fun hafezInterpretation(poem:HafezPoem,intention:String):String {
                 Card(modifier=Modifier.size(154.dp).clickable {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     chosen=poems.randomOrNull()
-                },colors=CardDefaults.cardColors(containerColor=Color(0xFF382B58)),shape=RoundedCornerShape(100.dp)) {
+                },colors=CardDefaults.cardColors(containerColor=Color(0xFFE6D9C3)),shape=RoundedCornerShape(100.dp)) {
                     Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
                         Column(horizontalAlignment=Alignment.CenterHorizontally) {
                             Text("☝",fontSize=36.sp)
@@ -629,20 +705,20 @@ private fun hafezInterpretation(poem:HafezPoem,intention:String):String {
                         }
                     }
                 }
-                Text(if(poems.isEmpty()) "مجموعه شعر در دسترس نیست؛ لطفاً برنامه را به‌روزرسانی کن." else "از میان ${poems.size} غزل ذخیره‌شده، یکی به‌صورت تصادفی انتخاب می‌شود.",color=Color(0xFFAAA4C1),fontSize=11.sp)
+                Text(if(poems.isEmpty()) "مجموعه شعر در دسترس نیست؛ لطفاً برنامه را به‌روزرسانی کن." else "از میان ${poems.size} غزل ذخیره‌شده، یکی به‌صورت تصادفی انتخاب می‌شود.",color=Color(0xFF6D6675),fontSize=11.sp)
             }
         }
         chosen?.let { poem ->
-            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(20.dp)) {
+            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFFFFFFFF)),shape=RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     Text(poem.title,color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp)
-                    Text(poem.verses,color=Color(0xFFF0EDFA),fontSize=14.sp,lineHeight=29.sp)
-                    Divider(color=Color(0xFF51466F))
-                    Text("خلاصهٔ معنایی منبع (برخی با هوش مصنوعی)",color=Gold,fontWeight=FontWeight.Bold)
-                    Text(if(poem.meaning.isBlank()) "برای این غزل هنوز خلاصهٔ معنایی ثبت نشده است." else poem.meaning,color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
-                    Text("تعبیر فال",color=Gold,fontWeight=FontWeight.Bold)
-                    Text(hafezInterpretation(poem,intention),color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
-                    Text("منبع متن: گنجور · ${poem.source}",color=Color(0xFFAAA4C1),fontSize=10.sp)
+                    Text(poem.verses,color=Color(0xFF302B3D),fontSize=14.sp,lineHeight=29.sp)
+                    Divider(color=Color(0xFFD8CCBA))
+                    Text("معنای این غزل",color=Gold,fontWeight=FontWeight.Bold)
+                    Text(if(poem.meaning.isBlank()) "برای این غزل هنوز خلاصهٔ معنایی ثبت نشده است." else poem.meaning,color=Color(0xFF443C4F),fontSize=13.sp,lineHeight=24.sp)
+                    Text("تعبیر اختصاصی این غزل و نیت تو",color=Gold,fontWeight=FontWeight.Bold)
+                    Text(hafezInterpretation(poem,intention),color=Color(0xFF443C4F),fontSize=13.sp,lineHeight=24.sp)
+                    Text("منبع متن: گنجور · ${poem.source}",color=Color(0xFF6D6675),fontSize=10.sp)
                     TextButton(onClick={chosen=null}) { Text("گرفتن فال تازه",color=Gold) }
                 }
             }
@@ -651,8 +727,8 @@ private fun hafezInterpretation(poem:HafezPoem,intention:String):String {
 }
 
 @Composable private fun Tile(title:String,sub:String,modifier:Modifier=Modifier,onClick:()->Unit) {
-    Card(modifier.clickable{onClick()},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(14.dp)){Text(title,color=Gold,fontWeight=FontWeight.Bold);Spacer(Modifier.height(4.dp));Text(sub,color=Color(0xFFBDB7D4),fontSize=11.sp)}}
+    Card(modifier.clickable{onClick()},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(14.dp)){Text(title,color=Gold,fontWeight=FontWeight.Bold);Spacer(Modifier.height(4.dp));Text(sub,color=Color(0xFF6D6675),fontSize=11.sp)}}
 }
 @Composable private fun FeatureTile(f:Feature,modifier:Modifier=Modifier,onClick:()->Unit) {
-    Card(modifier.clickable{onClick()},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){Text(f.emoji,fontSize=27.sp);Spacer(Modifier.width(10.dp));Column{Text(f.title,fontWeight=FontWeight.SemiBold,fontSize=13.sp);Text(f.sub,color=Color(0xFF9E98B8),fontSize=10.sp)}}}
+    Card(modifier.clickable{onClick()},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){Text(f.emoji,fontSize=27.sp);Spacer(Modifier.width(10.dp));Column{Text(f.title,fontWeight=FontWeight.SemiBold,fontSize=13.sp);Text(f.sub,color=Color(0xFF716A7C),fontSize=10.sp)}}}
 }
