@@ -31,11 +31,14 @@
 ## منبع اشعار حافظ
 متن غزل‌ها از گنجور (https://ganjoor.net) دریافت شده و آثار حافظ در مالکیت عمومی هستند. برای هر غزل نشانی منبع در فایل `app/src/main/assets/hafez_ghazals.json` ثبت شده است. خلاصه‌های معنایی همراه برخی غزل‌ها نیز از داده‌های منتشرشدهٔ گنجور آمده‌اند؛ منبع هر مورد در همان فایل درج شده است.
 
+## سازگاری انتشار
+از ۳۱ اوت ۲۰۲۶، ارسال اپ جدید یا به‌روزرسانی به Google Play به target API 36 یا بالاتر نیاز دارد؛ پروژه برای Android 16 تنظیم شده است. پیش از انتشار در هر فروشگاه، قوانین روز همان فروشگاه و رفتارهای نسخه هدف باید دوباره بررسی شوند.
+
 ## فناوری
 - Kotlin، Jetpack Compose و Material 3
-- minSdk 24، targetSdk 35
+- minSdk 24، compileSdk 36 و targetSdk 36
 - محتوای پایه آفلاین
-- GitHub Actions برای ساخت Debug APK
+- GitHub Actions برای اجرای تست‌های واحد و ساخت Debug APK با Android SDK 36
 
 ## اجرا
 پروژه را در Android Studio باز کن و Gradle Sync را انجام بده. پس از اجرای workflow، فایل Debug APK در بخش Artifacts همان اجرای GitHub Actions قرار می‌گیرد.
