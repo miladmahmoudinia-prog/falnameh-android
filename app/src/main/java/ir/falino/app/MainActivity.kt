@@ -243,64 +243,97 @@ private val tarot=listOf(
         Spacer(Modifier.height(24.dp))
     }
 }
-@Composable private fun CompatibilityContent(first:Zodiac) {
+
+@Composable private fun GenderSelector(label:String,value:String,onChange:(String)->Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+        Text(label,color=Color(0xFFBDB7D4),fontSize=11.sp)
+        Box {
+            OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()) { Text(value+"  ▾") }
+            DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) {
+                listOf("زن","مرد","تعیین نشده").forEach { option ->
+                    DropdownMenuItem(text={Text(option)},onClick={onChange(option);expanded=false})
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun CompatibilityContent(first:Zodiac,firstBirth:LocalDate) {
     var relation by remember { mutableStateOf("دوست‌دختر و دوست‌پسر") }
     var relationMenu by remember { mutableStateOf(false) }
-    var year by remember { mutableStateOf("1998") }
-    var month by remember { mutableStateOf("6") }
-    var day by remember { mutableStateOf("15") }
-    var result by remember { mutableStateOf<Triple<Zodiac,Int,String>?>(null) }
+    var firstGender by remember { mutableStateOf("تعیین نشده") }
+    var secondGender by remember { mutableStateOf("تعیین نشده") }
+    var year by remember { mutableStateOf("") }
+    var month by remember { mutableStateOf("") }
+    var day by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf<Triple<Zodiac,String,String>?>(null) }
     var error by remember { mutableStateOf("") }
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF242044)),shape=RoundedCornerShape(18.dp)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text("نوع رابطه",color=Gold,fontWeight=FontWeight.Bold)
                 Box {
                     OutlinedButton(onClick={relationMenu=true},modifier=Modifier.fillMaxWidth()) { Text(relation+"  ▾") }
                     DropdownMenu(expanded=relationMenu,onDismissRequest={relationMenu=false}) {
-                        listOf("زن و شوهر","نامزد","دوست‌دختر و دوست‌پسر","دو دوست","آشنایی").forEach { item -> DropdownMenuItem(text={Text(item)},onClick={relation=item;relationMenu=false;result=null}) }
+                        listOf("زن و شوهر","نامزد","دوست‌دختر و دوست‌پسر","دو دوست","آشنایی").forEach { item ->
+                            DropdownMenuItem(text={Text(item)},onClick={relation=item;relationMenu=false;result=null})
+                        }
                     }
                 }
-                Text("نشان و تاریخ تولد نفر اول (پروفایل تو)",color=Gold,fontWeight=FontWeight.Bold)
-                Text(first.symbol+" "+first.name+" · عنصر "+first.element,fontSize=17.sp)
-                Text("تاریخ تولد نفر دوم را وارد کن (میلادی).",color=Color.LightGray,fontSize=12.sp)
+                Text("نفر اول · تاریخ تولد از پروفایل",color=Gold,fontWeight=FontWeight.Bold)
+                Text(first.symbol+" "+first.name+" · "+first.element+" · "+firstBirth.toString(),fontSize=14.sp)
+                GenderSelector("جنسیت نفر اول",firstGender){firstGender=it;result=null}
+                Text("اطلاعات نفر دوم",color=Gold,fontWeight=FontWeight.Bold)
+                GenderSelector("جنسیت نفر دوم",secondGender){secondGender=it;result=null}
+                Text("تاریخ تولد نفر دوم (میلادی)",color=Color.LightGray,fontSize=12.sp)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value=year,onValueChange={year=it.filter(Char::isDigit).take(4)},label={Text("سال")},modifier=Modifier.weight(1.2f),singleLine=true)
-                    OutlinedTextField(value=month,onValueChange={month=it.filter(Char::isDigit).take(2)},label={Text("ماه")},modifier=Modifier.weight(1f),singleLine=true)
-                    OutlinedTextField(value=day,onValueChange={day=it.filter(Char::isDigit).take(2)},label={Text("روز")},modifier=Modifier.weight(1f),singleLine=true)
+                    OutlinedTextField(value=year,onValueChange={year=it.filter(Char::isDigit).take(4);result=null},label={Text("سال")},modifier=Modifier.weight(1.2f),singleLine=true)
+                    OutlinedTextField(value=month,onValueChange={month=it.filter(Char::isDigit).take(2);result=null},label={Text("ماه")},modifier=Modifier.weight(1f),singleLine=true)
+                    OutlinedTextField(value=day,onValueChange={day=it.filter(Char::isDigit).take(2);result=null},label={Text("روز")},modifier=Modifier.weight(1f),singleLine=true)
                 }
                 if(error.isNotBlank()) Text(error,color=Color(0xFFFF8B8B),fontSize=12.sp)
                 Button(onClick={
                     val parsed=runCatching { signFor(LocalDate.of(year.toInt(),month.toInt(),day.toInt())) }
-                    if(parsed.isFailure) error="تاریخ واردشده معتبر نیست."
+                    if(parsed.isFailure) error="تاریخ تولد نفر دوم معتبر نیست."
                     else {
                         val second=parsed.getOrThrow()
-                        val score=when {
-                            first.element==second.element->91
+                        val level=when {
+                            first.element==second.element->"هم‌مسیر"
                             (first.element=="آتش"&&second.element=="هوا")||(first.element=="هوا"&&second.element=="آتش")||
-                            (first.element=="خاک"&&second.element=="آب")||(first.element=="آب"&&second.element=="خاک")->86
-                            else->74
+                            (first.element=="خاک"&&second.element=="آب")||(first.element=="آب"&&second.element=="خاک")->"مکمل"
+                            else->"نیازمند شناخت بیشتر"
                         }
-                        val note=when(score) {
-                            91->"اشتراک نمادین عنصرها می‌تواند درک متقابل را آسان‌تر کند؛ مراقب شباهت‌های بیش از حد هم باشید."
-                            86->"در این الگوی نمادین، تفاوت‌ها می‌توانند مکمل یکدیگر باشند؛ گفت‌وگو و احترام به نیازهای متفاوت مهم است."
-                            else->"عنصرهای متفاوت فرصت یادگیری از یکدیگر را فراهم می‌کنند؛ درباره انتظارات و مرزها شفاف باشید."
+                        val elementNote=when(level) {
+                            "هم‌مسیر"->"در طالع‌بینی نمادین، عنصر مشترک می‌تواند به شباهت در شیوه ابراز انرژی اشاره کند؛ تفاوت‌های فردی را هم جدی بگیرید."
+                            "مکمل"->"در این الگوی نمادین، تفاوت عنصرها می‌تواند مکمل یکدیگر باشد؛ گفت‌وگو و احترام به نیازهای متفاوت مهم است."
+                            else->"عنصرهای متفاوت می‌توانند فرصت یادگیری از یکدیگر باشند؛ درباره انتظارات و مرزها شفاف صحبت کنید."
                         }
-                        result=Triple(second,score,note); error=""
+                        val relationNote=when(relation) {
+                            "زن و شوهر"->"در زندگی مشترک، تقسیم مسئولیت، اعتماد و حل اختلاف اهمیت بیشتری از طالع تولد دارد."
+                            "نامزد"->"برای تصمیم مشترک، درباره ارزش‌ها، مسائل مالی، خانواده و سبک زندگی گفت‌وگوی روشن داشته باشید."
+                            "دوست‌دختر و دوست‌پسر"->"در رابطه عاطفی، رضایت دوطرفه، صداقت و احترام به مرزهای یکدیگر پایه اصلی رابطه است."
+                            "دو دوست"->"در دوستی، اعتماد، همراهی و توانایی پذیرفتن تفاوت‌ها مهم است."
+                            else->"برای شناخت بهتر، به رفتار واقعی، ارزش‌ها و شیوه گفت‌وگوی دو نفر توجه کنید."
+                        }
+                        result=Triple(second,level,elementNote+" "+relationNote)
+                        error=""
                     }
-                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6D55A8))) { Text("محاسبه سازگاری نمادین") }
+                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6D55A8))) { Text("مشاهده تحلیل دو نفر") }
             }
         }
         result?.let { r ->
             Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                    Text(relation+" · "+first.symbol+" "+first.name+" و "+r.first.symbol+" "+r.first.name,color=Gold,textAlign=TextAlign.Center)
-                    Text(r.second.toString()+"٪",fontSize=38.sp,fontWeight=FontWeight.Bold,color=Gold)
+                Column(Modifier.fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text(relation,color=Gold,textAlign=TextAlign.Center)
+                    Text(firstGender+" "+first.symbol+" "+first.name+"  و  "+secondGender+" "+r.first.symbol+" "+r.first.name,textAlign=TextAlign.Center)
+                    Text("هماهنگی نمادین",fontSize=13.sp,color=Color.LightGray)
+                    Text(r.second,fontSize=27.sp,fontWeight=FontWeight.Bold,color=Gold)
                     Text(r.third,textAlign=TextAlign.Center,lineHeight=24.sp)
                 }
             }
         }
-        Text("این امتیاز صرفاً یک بازی نمادین بر اساس عناصر زودیاک است؛ سازگاری واقعی به شناخت، ارتباط و رفتار دو نفر وابسته است.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp)
+        Text("این تحلیل سرگرمی نمادین بر اساس نشان خورشیدی است؛ امتیاز علمی یا پیش‌بینی قطعی رابطه نیست.",color=Color(0xFFAAA4C1),fontSize=11.sp,lineHeight=19.sp)
     }
 }
 @Composable private fun Detail(title:String,sign:Zodiac,birth:LocalDate,today:LocalDate,birthHour:String,birthMinute:String,birthCity:String,back:()->Unit) {
@@ -331,7 +364,7 @@ private val tarot=listOf(
             else->"این بخش در نسخه‌های بعدی کامل‌تر می‌شود."
         }
         when(title) {
-            "سازگاری دو نفر" -> CompatibilityContent(sign)
+            "سازگاری دو نفر" -> CompatibilityContent(sign,birth)
             "فال حافظ" -> HafezContent()
             else -> Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1B1A35)),shape=RoundedCornerShape(22.dp)){Column(Modifier.padding(20.dp)){Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(14.dp));Text(body,color=Color(0xFFF0EDFA),fontSize=15.sp,lineHeight=28.sp)}}
         }
@@ -370,7 +403,7 @@ private val tarot=listOf(
                     Text(poem.title,color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp)
                     Text(poem.verses,color=Color(0xFFF0EDFA),fontSize=14.sp,lineHeight=29.sp)
                     Divider(color=Color(0xFF51466F))
-                    Text("معنی و مفهوم غزل",color=Gold,fontWeight=FontWeight.Bold)
+                    Text("خلاصهٔ معنایی منتشرشده همراه غزل",color=Gold,fontWeight=FontWeight.Bold)
                     Text(if(poem.meaning.isBlank()) "برای این غزل هنوز خلاصهٔ معنایی ثبت نشده است." else poem.meaning,color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
                     Text("تعبیر فال",color=Gold,fontWeight=FontWeight.Bold)
                     Text("این غزل را با نیت خودت و مضمون‌هایش بخوان. تعبیر آن قطعی یا پیش‌گویی آینده نیست؛ از شعر برای تأمل در خواسته‌ها و انتخاب‌هایت الهام بگیر.",color=Color(0xFFE0DCEE),fontSize=13.sp,lineHeight=24.sp)
