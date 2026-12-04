@@ -1,5 +1,5 @@
 name: falnameh
-description: A new Flutter project
+description: فال نشان — زایچه خورشیدی، نجوم زنده و تفأل به ۴۹۵ غزل دیوان حافظ شیرازی
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -9,6 +9,24 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  provider: ^6.1.2
+  shared_preferences: ^2.3.2
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/data/hafez_full.json
+    - assets/images/app_logo.png
+
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Vazirmatn-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Vazirmatn-Bold.ttf
+          weight: 700
