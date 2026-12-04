@@ -1,63 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'models/user_model.dart';
-import 'services/theme_service.dart';
-import 'screens/splash_screen.dart';
-import 'screens/onboarding_screen.dart';
-import 'screens/home_screen.dart';
-import 'screens/profile_screen.dart';
-import 'screens/fortune_detail_screen.dart';
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final prefs = await SharedPreferences.getInstance();
-  runApp(MyApp(prefs: prefs));
+void main() {
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  final SharedPreferences prefs;
-
-  const MyApp({Key? key, required this.prefs}) : super(key: key);
+  const MyApp({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => ThemeService()),
-        ChangeNotifierProvider(create: (_) => UserModel(prefs)),
-      ],
-      child: Consumer<ThemeService>(
-        builder: (context, themeService, _) {
-          return MaterialApp(
-            title: 'فال‌نامه',
-            theme: ThemeData(
-              useMaterial3: true,
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: const Color(0xFF8B4513),
-                brightness: Brightness.light,
-              ),
-            ),
-            darkTheme: ThemeData(
-              useMaterial3: true,
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: const Color(0xFF8B4513),
-                brightness: Brightness.dark,
-              ),
-            ),
-            locale: const Locale('fa', 'IR'),
-            textDirection: TextDirection.rtl,
-            themeMode: themeService.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-            home: const SplashScreen(),
-            routes: {
-              '/home': (context) => const HomeScreen(),
-              '/onboarding': (context) => const OnboardingScreen(),
-              '/splash': (context) => const SplashScreen(),
-            },
-            debugShowCheckedModeBanner: false,
-          );
-        },
-      ),
+    return MaterialApp(
+      title: 'فال‌نامه',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: const MyHomePage(),
+      locale: const Locale('fa', 'IR'),
+      builder: (context, child) {
+        return Directionality(textDirection: TextDirection.rtl, child: child!);
+      },
+    );
+  }
+}
+
+class MyHomePage extends StatelessWidget {
+  const MyHomePage({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('فال‌نامه')),
+      body: const Center(child: Text('سلام جهان')),
     );
   }
 }
