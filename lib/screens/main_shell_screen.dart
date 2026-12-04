@@ -27,6 +27,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   Widget build(BuildContext context) {
     final pages = [
       const HomeDashboardTab(),
+      const CosmicAlmanacScreen(),
       const SavedFortunesTab(),
       const ProfileSettingsTab(),
     ];
@@ -39,19 +40,24 @@ class _MainShellScreenState extends State<MainShellScreen> {
         indicatorColor: AppTheme.royalGold.withOpacity(0.25),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.auto_awesome_outlined),
-            selectedIcon: Icon(Icons.auto_awesome_rounded, color: AppTheme.royalGold),
-            label: 'تارم فال‌ها',
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded, color: AppTheme.royalGold),
+            label: 'خانه',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.nights_stay_outlined),
+            selectedIcon: Icon(Icons.nights_stay_rounded, color: AppTheme.royalGold),
+            label: 'ستاره‌شناسی',
           ),
           NavigationDestination(
             icon: Icon(Icons.bookmarks_outlined),
             selectedIcon: Icon(Icons.bookmarks_rounded, color: AppTheme.royalGold),
-            label: 'نشان‌شده‌ها',
+            label: 'ذخیره‌شده‌ها',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded, color: AppTheme.royalGold),
-            label: 'زایچه من',
+            label: 'پروفایل',
           ),
         ],
       ),
@@ -251,8 +257,8 @@ class HomeDashboardTab extends StatelessWidget {
             children: [
               _fortuneCard(
                 context: context,
-                title: 'فال ماه تولد',
-                subtitle: 'ویژه ${mData.monthName} و ۱۲ ماه',
+                title: 'طالع ماه تولد',
+                subtitle: 'شخصیت، عشق و کار ${mData.monthName}',
                 emoji: mData.symbolIcon,
                 accent: const Color(0xFFD4AF37),
                 onTap: () => Navigator.push(
@@ -262,8 +268,8 @@ class HomeDashboardTab extends StatelessWidget {
               ),
               _fortuneCard(
                 context: context,
-                title: 'فال حیوان سال',
-                subtitle: 'نماد ${aData.name} و ۱۲ سال',
+                title: 'حیوان سال تولد',
+                subtitle: 'نماد ${aData.name} و سال ۱۴۰۵',
                 emoji: aData.emoji,
                 accent: const Color(0xFF1CC5A6),
                 onTap: () => Navigator.push(
@@ -273,8 +279,30 @@ class HomeDashboardTab extends StatelessWidget {
               ),
               _fortuneCard(
                 context: context,
-                title: 'شناسنامه نجومی',
-                subtitle: 'برج، دکان و عدد زندگی',
+                title: 'طالع قمری و ساعتی',
+                subtitle: 'ماه زادروز و طالع رایزینگ',
+                emoji: '🌙',
+                accent: const Color(0xFFB983FF),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const BirthFortuneDetailScreen(mode: 'moon_rising')),
+                ),
+              ),
+              _fortuneCard(
+                context: context,
+                title: 'فال اعداد و درخت تولد',
+                subtitle: 'عدد سال شخصی و درخت سرشت',
+                emoji: '🌳',
+                accent: const Color(0xFF4CD97B),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const BirthFortuneDetailScreen(mode: 'numerology_tree')),
+                ),
+              ),
+              _fortuneCard(
+                context: context,
+                title: 'ستاره‌شناسی تولد',
+                subtitle: 'برج، دهه نجومی و درجه خورشید',
                 emoji: '🌌',
                 accent: const Color(0xFF7C83FD),
                 onTap: () => Navigator.push(
@@ -284,13 +312,35 @@ class HomeDashboardTab extends StatelessWidget {
               ),
               _fortuneCard(
                 context: context,
-                title: 'فال ازدواج و تفاهم',
-                subtitle: 'تطابق دو تاریخ تولد شمسی',
+                title: 'تطابق و فال ازدواج',
+                subtitle: 'سازگاری دو تاریخ تولد شمسی',
                 emoji: '💞',
                 accent: const Color(0xFFFF6B9D),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const MarriageCompatibilityScreen()),
+                ),
+              ),
+              _fortuneCard(
+                context: context,
+                title: 'ساعات سعد و قمر',
+                subtitle: 'قمر در عقرب و بیوریتم زنده',
+                emoji: '🪐',
+                accent: const Color(0xFFFFB74D),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CosmicAlmanacScreen()),
+                ),
+              ),
+              _fortuneCard(
+                context: context,
+                title: 'سنگ ماه تولد',
+                subtitle: 'خواص ${mData.luckyStone}',
+                emoji: '💎',
+                accent: const Color(0xFF48CAE4),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const GemstonesGuideScreen()),
                 ),
               ),
             ],
@@ -322,7 +372,7 @@ class HomeDashboardTab extends StatelessWidget {
               _fortuneCard(
                 context: context,
                 title: 'فال قهوه سنتی',
-                subtitle: 'نقش‌های لبه، دیواره و کف',
+                subtitle: 'تصویرسازی نقش‌های فنجان',
                 emoji: '☕',
                 accent: const Color(0xFFC68B59),
                 onTap: () => Navigator.push(
@@ -333,7 +383,7 @@ class HomeDashboardTab extends StatelessWidget {
               _fortuneCard(
                 context: context,
                 title: 'فال تاروت کبیر',
-                subtitle: 'چیدمان گذشته، حال و آینده',
+                subtitle: 'کارت‌های سه‌بعدی و تعبیر',
                 emoji: '🃏',
                 accent: const Color(0xFFB983FF),
                 onTap: () => Navigator.push(
@@ -353,36 +403,6 @@ class HomeDashboardTab extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 14),
-
-          // کارت عریض سنگ‌های ماه تولد
-          Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              leading: Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: AppTheme.royalGold.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(Icons.diamond_rounded, color: AppTheme.royalGold),
-              ),
-              title: const Text(
-                'سنگ‌های خوش‌یمن ماه تولد',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-              ),
-              subtitle: Text(
-                'سنگ اختصاصی شما: ${mData.luckyStone}',
-                style: const TextStyle(fontSize: 12.5),
-              ),
-              trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const GemstonesGuideScreen()),
-              ),
-            ),
           ),
         ],
       ),
@@ -502,7 +522,7 @@ class SavedFortunesTab extends StatelessWidget {
     final items = appState.savedFortunes;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('گنجینه فال‌های نشان‌شده')),
+      appBar: AppBar(title: const Text('فال‌های ذخیره‌شده')),
       body: items.isEmpty
           ? const Center(
               child: Padding(
@@ -518,7 +538,7 @@ class SavedFortunesTab extends StatelessWidget {
                     ),
                     SizedBox(height: 8),
                     Text(
-                      'در صفحات فال حافظ یا طالع ماه تولد، با زدن دکمه نشانک در بالای صفحه می‌توانید فال‌های محبوبتان را اینجا نگه دارید.',
+                      'در صفحات فال حافظ، تاروت، قهوه یا طالع ماه تولد، با زدن دکمه ذخیره در بالای صفحه می‌توانید فال‌های محبوبتان را اینجا نگه دارید.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 13.5, height: 1.7),
                     ),
@@ -588,7 +608,7 @@ class ProfileSettingsTab extends StatelessWidget {
     final aData = BirthFortunesRepository.getAnimalData(bDate.chineseAnimalIndex);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('زایچه و تنظیمات من')),
+      appBar: AppBar(title: const Text('پروفایل و تنظیمات')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -657,7 +677,7 @@ class ProfileSettingsTab extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.info_outline_rounded, color: AppTheme.royalGold),
                   title: const Text('درباره فال نشان', style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('نسخه ${JalaliDate.toPersianDigits('1.0.0')} • کامپایل نیتیو Flutter'),
+                  subtitle: Text('نسخه ${JalaliDate.toPersianDigits('1.1.0')}'),
                 ),
               ],
             ),

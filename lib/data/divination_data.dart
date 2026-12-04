@@ -277,19 +277,24 @@ class HafezRepository {
 class CoffeeSymbol {
   final String name;
   final String icon;
+  final String shapeKey; // کلید رسم شکل رسوب قهوه در فنجان
   final String zone; // لب فنجان (آینده نزدیک)، دیواره (مسیر و میانه)، کف فنجان (ریشه و درون)
+  final int zoneLevel; // 0: لبه فنجان, 1: دیواره میانی, 2: کف فنجان
   final String meaning;
 
   const CoffeeSymbol({
     required this.name,
     required this.icon,
+    required this.shapeKey,
     required this.zone,
+    required this.zoneLevel,
     required this.meaning,
   });
 }
 
 class TarotCardData {
   final int number;
+  final String romanNumeral;
   final String persianTitle;
   final String englishTitle;
   final String symbol;
@@ -299,6 +304,7 @@ class TarotCardData {
 
   const TarotCardData({
     required this.number,
+    required this.romanNumeral,
     required this.persianTitle,
     required this.englishTitle,
     required this.symbol,
@@ -313,80 +319,105 @@ class DivinationRepository {
     CoffeeSymbol(
       name: 'پرنده در حال پرواز',
       icon: '🕊️',
+      shapeKey: 'bird',
       zone: 'لبه فنجان (آینده بسیار نزدیک)',
-      meaning: 'دریافت یک خبر خوش تلفنی یا پیام غیرمنتظره که دغدغه ذهنی اخیرتان را برطرف می‌کند.',
+      zoneLevel: 0,
+      meaning: 'دریافت یک خبر خوش تلفنی یا پیام غیرمنتظره که دغدغه ذهنی اخیرتان را برطرف می‌کند و آرامش به دلتان می‌آورد.',
     ),
     CoffeeSymbol(
-      name: 'کلید طلایی',
+      name: 'کلید گشایش',
       icon: '🗝️',
+      shapeKey: 'key',
       zone: 'دیواره فنجان (مسیر پیش‌رو)',
-      meaning: 'باز شدن یک در بسته اداری، مالی یا تحصیلی و یافتن راه‌حلی هوشمندانه برای مسئله‌ای قدیمی.',
+      zoneLevel: 1,
+      meaning: 'باز شدن یک در بسته اداری، مالی یا تحصیلی و یافتن راه‌حلی هوشمندانه برای مسئله‌ای که مدتی متوقف مانده بود.',
     ),
     CoffeeSymbol(
       name: 'درخت ریشه‌دار پربار',
       icon: '🌳',
+      shapeKey: 'tree',
       zone: 'کف فنجان (بنیان زندگی)',
-      meaning: 'سلامتی، استواری خانواده و به بار نشستن یک سرمایه‌گذاری یا تلاش بلندمدت.',
+      zoneLevel: 2,
+      meaning: 'سلامتی، استواری خانواده و به بار نشستن یک سرمایه‌گذاری یا تلاش بلندمدت که ریشه‌های محکمی دارد.',
     ),
     CoffeeSymbol(
       name: 'حلقه و نگین',
       icon: '💍',
+      shapeKey: 'ring',
       zone: 'لبه فنجان (آینده بسیار نزدیک)',
-      meaning: 'پیشنهاد رسمی، پیمان عاطفی پایدار یا امضای یک قرارداد شراکت مطمئن و پرسود.',
+      zoneLevel: 0,
+      meaning: 'پیشنهاد رسمی، پیمان عاطفی پایدار یا امضای یک قرارداد شراکت مطمئن و پرسود در روزهای پیش‌رو.',
     ),
     CoffeeSymbol(
       name: 'اسب تیزپا',
       icon: '🐎',
+      shapeKey: 'horse',
       zone: 'دیواره فنجان (مسیر پیش‌رو)',
-      meaning: 'شتاب گرفتن کارها، پیروزی بر رقبا و رسیدن سریع‌تر از انتظار به هدف مالی یا شغلی.',
+      zoneLevel: 1,
+      meaning: 'شتاب گرفتن کارها، پیروزی بر موانع و رسیدن سریع‌تر از انتظار به مقصود مالی یا شغلی.',
     ),
     CoffeeSymbol(
-      name: 'ستاره هشت‌پر',
+      name: 'ستاره بخت',
       icon: '🌟',
+      shapeKey: 'star',
       zone: 'لبه فنجان (آینده بسیار نزدیک)',
-      meaning: 'درخشش بخت، برآورده شدن یک آرزوی قلبی و قرار گرفتن در کانون توجه و تحسین.',
+      zoneLevel: 0,
+      meaning: 'درخشش اقبال، برآورده شدن یک آرزوی قلبی و قرار گرفتن در کانون توجه و تحسین اطرافیان.',
     ),
     CoffeeSymbol(
-      name: 'ماهی زلال',
+      name: 'ماهی روزی‌رسان',
       icon: '🐟',
+      shapeKey: 'fish',
       zone: 'کف فنجان (بنیان زندگی)',
-      meaning: 'رزق و روزی حلال، برکت مالی غیرمنتظره و آرامش زلال در محیط خانه.',
+      zoneLevel: 2,
+      meaning: 'رزق و روزی زلال، برکت مالی غیرمنتظره و جریان یافتن فراوانی در محیط خانه و کسب‌وکار.',
     ),
     CoffeeSymbol(
-      name: 'جاده روشن کوهستانی',
+      name: 'جاده روشن کوهستان',
       icon: '🛤️',
+      shapeKey: 'road',
       zone: 'دیواره فنجان (مسیر پیش‌رو)',
-      meaning: 'سفری دلپذیر یا ارتقای مرحله‌به‌مرحله جایگاه شغلی که با تلاش مستمر به قله می‌رسد.',
+      zoneLevel: 1,
+      meaning: 'سفری دلپذیر یا ارتقای مرحله‌به‌مرحله جایگاه شغلی که با پشتکار مستمر به قله موفقیت می‌رسد.',
     ),
     CoffeeSymbol(
       name: 'تاج خورشیدی',
       icon: '👑',
+      shapeKey: 'crown',
       zone: 'لبه فنجان (آینده بسیار نزدیک)',
-      meaning: 'کسب اعتبار اجتماعی، ترفیع مقام یا موفقیت در یک آزمون و رقابت مهم.',
+      zoneLevel: 0,
+      meaning: 'کسب اعتبار اجتماعی، ترفیع مقام یا سربلندی چشمگیر در یک آزمون و رقابت مهم.',
     ),
     CoffeeSymbol(
-      name: 'پروانه ابریشمی',
+      name: 'پروانه تحول',
       icon: '🦋',
+      shapeKey: 'butterfly',
       zone: 'دیواره فنجان (مسیر پیش‌رو)',
-      meaning: 'تحول زیبای درونی، رهایی از نگرانی‌های گذشته و آغاز فصلی شاداب و سبک‌بال.',
+      zoneLevel: 1,
+      meaning: 'تحول زیبای درونی، رهایی از نگرانی‌های کهنه و آغاز فصلی شاداب، سبک‌بال و پرامید.',
     ),
     CoffeeSymbol(
-      name: 'کشتی آرام بر موج',
+      name: 'قایق آرام بر موج',
       icon: '⛵',
+      shapeKey: 'boat',
       zone: 'کف فنجان (بنیان زندگی)',
-      meaning: 'عبور ایمن از تلاطم‌های اخیر و رسیدن به ساحل ثبات و امنیت خاطر.',
+      zoneLevel: 2,
+      meaning: 'عبور ایمن از تلاطم‌های اخیر و لنگر انداختن در ساحل ثبات، آرامش و امنیت خاطر.',
     ),
     CoffeeSymbol(
       name: 'شمع فروزان',
       icon: '🕯️',
+      shapeKey: 'candle',
       zone: 'کف فنجان (بنیان زندگی)',
-      meaning: 'روشنگری در یک ابهام، اجابت نیت خالصانه و راهنمایی گرفتن از یک فرد دانا.',
+      zoneLevel: 2,
+      meaning: 'روشنگری در یک ابهام، اجابت نیت خالصانه و دریافت راهنمایی ارزشمند از یک فرد دانا و دلسوز.',
     ),
   ];
 
   static const List<TarotCardData> majorArcana = [
     TarotCardData(
       number: 0,
+      romanNumeral: '0',
       persianTitle: 'مسافر آغازگر',
       englishTitle: 'The Fool',
       symbol: '🌅',
@@ -396,6 +427,7 @@ class DivinationRepository {
     ),
     TarotCardData(
       number: 1,
+      romanNumeral: 'I',
       persianTitle: 'کیمیاگر توانا',
       englishTitle: 'The Magician',
       symbol: '✨',
@@ -405,6 +437,7 @@ class DivinationRepository {
     ),
     TarotCardData(
       number: 2,
+      romanNumeral: 'II',
       persianTitle: 'بانوی شهود و راز',
       englishTitle: 'The High Priestess',
       symbol: '🌙',
@@ -414,6 +447,7 @@ class DivinationRepository {
     ),
     TarotCardData(
       number: 3,
+      romanNumeral: 'III',
       persianTitle: 'شهبانوی فراوانی',
       englishTitle: 'The Empress',
       symbol: '🌿',
@@ -423,6 +457,7 @@ class DivinationRepository {
     ),
     TarotCardData(
       number: 4,
+      romanNumeral: 'IV',
       persianTitle: 'فرمانروای نظم',
       englishTitle: 'The Emperor',
       symbol: '🏛️',
@@ -431,7 +466,18 @@ class DivinationRepository {
       actionAdvice: 'احساسات گذرا را مدیریت کنید و با برنامه‌ای مکتوب و منظم جلو بروید.',
     ),
     TarotCardData(
+      number: 5,
+      romanNumeral: 'V',
+      persianTitle: 'پیر خردمند',
+      englishTitle: 'The Hierophant',
+      symbol: '📜',
+      keywords: 'مشورت • دانش اصیل • پیمان مبارک',
+      lightMeaning: 'یادگیری، مشورت با استادی آگاه یا پایبندی به اصول اخلاقی، کلید باز شدن گره فعلی شماست و برکت ماندگاری به همراه دارد.',
+      actionAdvice: 'از تجربه بزرگان یا متخصصان بهره بگیرید و بر پیمان و ارزش‌های اصیل خود استوار بمانید.',
+    ),
+    TarotCardData(
       number: 6,
+      romanNumeral: 'VI',
       persianTitle: 'پیوند دلدادگان',
       englishTitle: 'The Lovers',
       symbol: '💞',
@@ -441,6 +487,7 @@ class DivinationRepository {
     ),
     TarotCardData(
       number: 7,
+      romanNumeral: 'VII',
       persianTitle: 'ارابه پیروزی',
       englishTitle: 'The Chariot',
       symbol: '🏇',
@@ -450,6 +497,7 @@ class DivinationRepository {
     ),
     TarotCardData(
       number: 8,
+      romanNumeral: 'VIII',
       persianTitle: 'شهامت آرام',
       englishTitle: 'Strength',
       symbol: '🦁',
@@ -458,7 +506,18 @@ class DivinationRepository {
       actionAdvice: 'با ملایمت اما با استقامت پای هدف خود بایستید.',
     ),
     TarotCardData(
+      number: 9,
+      romanNumeral: 'IX',
+      persianTitle: 'چراغ‌دار خلوت',
+      englishTitle: 'The Hermit',
+      symbol: '🏮',
+      keywords: 'تأمل عمیق • بصیرت • یافتن راه خویش',
+      lightMeaning: 'فاصله گرفتن کوتاه از هیاهوی دیگران به شما کمک می‌کند حقیقت ماجرا را با چراغ خرد خودتان به روشنی ببینید.',
+      actionAdvice: 'یک روز به ذهن خود استراحت بدهید و بدون تأثیرپذیری از شتاب دیگران تصمیم بگیرید.',
+    ),
+    TarotCardData(
       number: 10,
+      romanNumeral: 'X',
       persianTitle: 'چرخ گردون بخت',
       englishTitle: 'Wheel of Fortune',
       symbol: '☸️',
@@ -467,7 +526,68 @@ class DivinationRepository {
       actionAdvice: 'با تغییرات جدید همراه شوید و از فرصت پیش‌آمده به سرعت استقبال کنید.',
     ),
     TarotCardData(
+      number: 11,
+      romanNumeral: 'XI',
+      persianTitle: 'ترازوی عدالت',
+      englishTitle: 'Justice',
+      symbol: '⚖️',
+      keywords: 'حقانیت • تعادل • نتیجه منصفانه',
+      lightMeaning: 'حقیقت روشن می‌شود و ثمره صداقت و تلاش‌های شما به شکلی کاملاً منصفانه و قانونی به دستتان خواهد رسید.',
+      actionAdvice: 'در همه امور صداقت و انصاف را معیار قرار دهید و مدارک یا توافق‌ها را دقیق بررسی کنید.',
+    ),
+    TarotCardData(
+      number: 12,
+      romanNumeral: 'XII',
+      persianTitle: 'دریچه نگاه نو',
+      englishTitle: 'The Hanged Man',
+      symbol: '🔮',
+      keywords: 'تغییر زاویه دید • صبر آگاهانه • رهایی',
+      lightMeaning: 'توقف کوتاه فعلی به معنای بن‌بست نیست؛ بلکه فرصتی است تا به موضوع از زاویه‌ای کاملاً متفاوت نگاه کنید و راه‌حل طلایی را ببینید.',
+      actionAdvice: 'به جای پافشاری بر روش قدیمی، زاویه دید خود را عوض کنید و اندکی صبور باشید.',
+    ),
+    TarotCardData(
+      number: 13,
+      romanNumeral: 'XIII',
+      persianTitle: 'تولد دوباره',
+      englishTitle: 'Transformation',
+      symbol: '🦋',
+      keywords: 'پایان کهنگی • دگردیسی • طلوع فصل نو',
+      lightMeaning: 'یک مرحله فرسوده یا عادت قدیمی به پایان می‌رسد تا فضا برای رویش موقعیتی بسیار پربارتر و زنده‌تر باز شود.',
+      actionAdvice: 'گذشته را با آرامش رها کنید و درِ قلب خود را به روی تحول سازنده بگشایید.',
+    ),
+    TarotCardData(
+      number: 14,
+      romanNumeral: 'XIV',
+      persianTitle: 'کیمیای اعتدال',
+      englishTitle: 'Temperance',
+      symbol: '🏺',
+      keywords: 'توازن • شفا • میانه‌روی هوشمندانه',
+      lightMeaning: 'آرامش و هماهنگی دوباره به زندگی شما بازمی‌گردد. ترکیب صبر و عمل متعادل، بهترین نتیجه را رقم می‌زند.',
+      actionAdvice: 'از افراط و تفریط بپرهیزید و میان کار، استراحت و احساسات خود تعادل برقرار سازید.',
+    ),
+    TarotCardData(
+      number: 15,
+      romanNumeral: 'XV',
+      persianTitle: 'رهایی از زنجیر',
+      englishTitle: 'Liberation',
+      symbol: '⛓️',
+      keywords: 'شکستن محدودیت • هوشیاری • استقلال روح',
+      lightMeaning: 'وقت آن رسیده که ترس‌های واهی، وابستگی‌های محدودکننده یا تردیدهای ذهنی را کنار بگذارید؛ کلید رهایی در دست خود شماست.',
+      actionAdvice: 'مرزهای سالم خود را حفظ کنید و اجازه ندهید نگرانی‌های بی‌اساس سد راهتان شوند.',
+    ),
+    TarotCardData(
+      number: 16,
+      romanNumeral: 'XVI',
+      persianTitle: 'تکان بیداری',
+      englishTitle: 'Awakening',
+      symbol: '⚡',
+      keywords: 'فروریختن توهم • حقیقت ناگهانی • ساختن بر پایه محکم',
+      lightMeaning: 'تغییری ناگهانی باعث می‌شود حقیقتی مهم برایتان روشن شود و به جای پایه‌های سست قبلی، بنایی بسیار استوارتر و واقعی‌تر بسازید.',
+      actionAdvice: 'از تغییر غیرمنتظره هراس نداشته باشید؛ این رخداد به سود بلندمدت شماست.',
+    ),
+    TarotCardData(
       number: 17,
+      romanNumeral: 'XVII',
       persianTitle: 'ستاره امید',
       englishTitle: 'The Star',
       symbol: '⭐',
@@ -476,7 +596,18 @@ class DivinationRepository {
       actionAdvice: 'خوش‌بینی خود را حفظ کنید؛ شما در مسیر درست و زیر چتر حمایت قرار دارید.',
     ),
     TarotCardData(
+      number: 18,
+      romanNumeral: 'XVIII',
+      persianTitle: 'مهتاب شهود',
+      englishTitle: 'The Moon',
+      symbol: '🌕',
+      keywords: 'رویاهای صادق • رمزگشایی • گذر از ابهام',
+      lightMeaning: 'اگرچه هنوز همه جزئیات برایتان آشکار نشده، اما شهود قلبی شما راه را در مهتاب شب به درستی تشخیص می‌دهد و صبح روشن نزدیک است.',
+      actionAdvice: 'شتاب‌زده قضاوت نکنید و بگذارید گذر چند روز، همه ابهام‌ها را شفاف کند.',
+    ),
+    TarotCardData(
       number: 19,
+      romanNumeral: 'XIX',
       persianTitle: 'خورشید تابان',
       englishTitle: 'The Sun',
       symbol: '☀️',
@@ -485,7 +616,18 @@ class DivinationRepository {
       actionAdvice: 'دستاوردهای خود را جشن بگیرید و انرژی مثبتتان را با اطرافیان تقسیم کنید.',
     ),
     TarotCardData(
+      number: 20,
+      romanNumeral: 'XX',
+      persianTitle: 'ندای رستاخیز',
+      englishTitle: 'Judgement',
+      symbol: '🎺',
+      keywords: 'فرصت دوباره • بیداری رسالت • تصمیم سرنوشت‌ساز',
+      lightMeaning: 'دعوت مهمی از سوی زندگی دریافت می‌کنید؛ زمان بخشیدن گذشته، شنیدن ندای رسالت واقعی و گام نهادن به مرحله‌ای والاتر فرا رسیده است.',
+      actionAdvice: 'فرصت طلایی پیش‌آمده را جدی بگیرید و با جسارت به ندای قلب خود پاسخ مثبت دهید.',
+    ),
+    TarotCardData(
       number: 21,
+      romanNumeral: 'XXI',
       persianTitle: 'جهان کمال',
       englishTitle: 'The World',
       symbol: '🌍',

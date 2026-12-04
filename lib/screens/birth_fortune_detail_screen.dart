@@ -9,7 +9,7 @@ import '../utils/astronomy_engine.dart';
 import '../utils/jalali_date.dart';
 
 class BirthFortuneDetailScreen extends StatefulWidget {
-  /// 'month' | 'animal' | 'astrology'
+  /// 'month' | 'animal' | 'astrology' | 'moon_rising' | 'numerology_tree'
   final String mode;
 
   const BirthFortuneDetailScreen({super.key, required this.mode});
@@ -21,6 +21,7 @@ class BirthFortuneDetailScreen extends StatefulWidget {
 class _BirthFortuneDetailScreenState extends State<BirthFortuneDetailScreen> {
   late int _selectedMonth;
   late int _selectedAnimalIdx;
+  int _selectedTwoHourSlot = 2; // پیش‌فرض ۱۰ تا ۱۲ صبح (قابل تغییر توسط کاربر)
 
   @override
   void initState() {
@@ -40,6 +41,10 @@ class _BirthFortuneDetailScreenState extends State<BirthFortuneDetailScreen> {
       return _buildAnimalScreen(context, appState, profile, isDark);
     } else if (widget.mode == 'astrology') {
       return _buildAstrologyScreen(context, appState, profile, isDark);
+    } else if (widget.mode == 'moon_rising') {
+      return _buildMoonAndRisingScreen(context, profile, isDark);
+    } else if (widget.mode == 'numerology_tree') {
+      return _buildNumerologyAndTreeScreen(context, profile, isDark);
     }
     return _buildMonthScreen(context, appState, profile, isDark);
   }
@@ -477,6 +482,323 @@ class _BirthFortuneDetailScreenState extends State<BirthFortuneDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// ۴. صفحه اختصاصی «طالع ماه در زادروز و طالع ساعتی (رایزینگ)»
+  Widget _buildMoonAndRisingScreen(
+    BuildContext context,
+    UserProfile profile,
+    bool isDark,
+  ) {
+    final bDate = profile.birthDate;
+    final moonBirth = AstronomyEngine.getBirthMoonProfile(bDate);
+    final rising =
+        AstronomyEngine.getRisingSign(bDate.month, _selectedTwoHourSlot);
+    final weekdayInfo = AstronomyEngine.getBirthWeekdayRuler(bDate);
+
+    const slotLabels = [
+      '۰۶ تا ۰۸ صبح (طلوع)',
+      '۰۸ تا ۱۰ صبح',
+      '۱۰ تا ۱۲ ظهر',
+      '۱۲ تا ۱۴ بعدازظهر',
+      '۱۴ تا ۱۶ عصر',
+      '۱۶ تا ۱۸ غروب',
+      '۱۸ تا ۲۰ شب',
+      '۲۰ تا ۲۲ شب',
+      '۲۲ تا ۲۴ نیمه‌شب',
+      '۰۰ تا ۰۲ بامداد',
+      '۰۲ تا ۰۴ بامداد',
+      '۰۴ تا ۰۶ سحر',
+    ];
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('طالع قمری و طالع ساعتی تولد')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          // هدر برج قمری زادروز
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1A143B), Color(0xFF0E2F3D)],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppTheme.royalGold.withOpacity(0.55)),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  moonBirth['phaseEmoji']!,
+                  style: const TextStyle(fontSize: 48),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'ماه در روز تولد شما: برج ${moonBirth['signName']}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.brightGold,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${moonBirth['phaseName']} • روشنایی ماه در زادروز: ٪${JalaliDate.toPersianDigits(moonBirth['illumination']!)}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          _sectionCard(
+            'سرشت عاطفی و روح پنهان (برج قمری)',
+            Icons.nightlight_round,
+            'در ستاره‌شناسی کهن، خورشید نشان‌دهنده شخصیت بیرونی شماست و «ماه زادروز» آینه احساسات عمیق، ناخودآگاه و نیازهای قلبی شماست.\n\n'
+            'با استقرار ماه در درجه ${JalaliDate.toPersianDigits(moonBirth['degree']!)} برج «${moonBirth['signName']}» در روز تولدتان:\n${moonBirth['emotionalTrait']}',
+            isDark,
+          ),
+
+          // کارت تعاملی طالع ساعتی (رایزینگ / طالع افق شرقی)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.wb_twilight_rounded,
+                          color: AppTheme.royalGold, size: 22),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'محاسبه طالع ساعتی تولد (برج رایزینگ)',
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'ساعت تقریبی به دنیا آمدن خود را انتخاب کنید تا برجی که در لحظه تولدتان از افق شرقی طلوع می‌کرد محاسبه شود:',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.65,
+                      color: isDark ? Colors.white70 : Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: List.generate(slotLabels.length, (i) {
+                      final sel = _selectedTwoHourSlot == i;
+                      return ChoiceChip(
+                        label: Text(
+                          slotLabels[i],
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                            color: sel
+                                ? AppTheme.deepMidnight
+                                : (isDark ? Colors.white : Colors.black87),
+                          ),
+                        ),
+                        selected: sel,
+                        selectedColor: AppTheme.royalGold,
+                        onSelected: (_) =>
+                            setState(() => _selectedTwoHourSlot = i),
+                      );
+                    }),
+                  ),
+                  const Divider(height: 24),
+                  Row(
+                    children: [
+                      Text(rising['signSymbol']!,
+                          style: const TextStyle(fontSize: 32)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'طالع ساعتی (افق طلوع): برج ${rising['signName']}',
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.turquoiseGlow,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    rising['persona']!,
+                    style: const TextStyle(fontSize: 14, height: 1.8),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          _sectionCard(
+            'سیاره روز هفته تولد شما (${weekdayInfo['day']})',
+            Icons.public_rounded,
+            'کوکب حاکم بر روز تولد شما: ${weekdayInfo['planet']}\n\n${weekdayInfo['gift']}',
+            isDark,
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
+  /// ۵. صفحه اختصاصی «فال اعداد تولد، سال شخصی ۱۴۰۵ و درخت سرشت»
+  Widget _buildNumerologyAndTreeScreen(
+    BuildContext context,
+    UserProfile profile,
+    bool isDark,
+  ) {
+    final bDate = profile.birthDate;
+    final today = JalaliDate.now();
+    final lifeNum = AstronomyEngine.getLifePathNumber(bDate);
+    final personalYear = AstronomyEngine.getPersonalYearNumber(bDate, today);
+    final treeInfo = AstronomyEngine.getBirthSacredTree(bDate);
+    final weekdayInfo = AstronomyEngine.getBirthWeekdayRuler(bDate);
+
+    const personalYearMeanings = {
+      1: 'سال آغازهای بزرگ و کاشتن بذر نو! سال جاری برای شما سال استقلال، شروع شغل یا پروژه جدید و باز شدن صفحه‌ای کاملاً تازه در زندگی است.',
+      2: 'سال پیوند، صبر شیرین و همکاری! در این سال روابط عاطفی، نامزدی، شراکت‌های دوطرفه و دیپلماسی آرام بیشترین برکت را برایتان دارد.',
+      3: 'سال شکوفایی، شادی و درخشش اجتماعی! خلاقیت، سفر، یادگیری، گسترش دایره دوستان و بیان ایده‌ها در سال جاری به اوج می‌رسد.',
+      4: 'سال ساختن بنیان‌های محکم مالی و کاری! نظم، پس‌انداز، خرید ملک یا تثبیت جایگاه حرفه‌ای مهم‌ترین دستاورد شما در این سال است.',
+      5: 'سال تحول، آزادی و فرصت‌های غیرمنتظره! منتظر سفرهای تازه، جابه‌جایی‌های مثبت و خروج از یکنواختی سال‌های گذشته باشید.',
+      6: 'سال مهر، خانواده و زیبایی! کانون خانه، ازدواج، مسئولیت‌های شیرین خانوادگی و ارتقای آرامش محل زندگی محور اصلی امسال شماست.',
+      7: 'سال خرد، شهود و ارتقای تخصصی! بهترین سال برای مطالعه عمیق، آرامش درونی، پژوهش و برنامه‌ریزی استراتژیک برای جهش بزرگ سال بعد.',
+      8: 'سال برداشت مالی، قدرت و مدیریت! ثمره زحمات سال‌های گذشته‌تان امسال به شکل ارتقای شغلی، سود مالی و اعتبار اجتماعی به بار می‌نشیند.',
+      9: 'سال تکمیل چرخه و رهایی باشکوه! کارهای ناتمام به سرانجام می‌رسند، موانع کهنه کنار می‌روند و آماده ورود به یک دوره ۹ ساله جدید می‌شوید.',
+    };
+
+    const birthDayArchetypes = {
+      1: 'خورشیدی، مستقل و دارای ذهن مبتکر',
+      2: 'مهربان، صلح‌ساز و دارای هوش عاطفی ظریف',
+      3: 'خوش‌بیان، پرنشاط و هنرمند در ارتباط',
+      4: 'منظم، قابل اعتماد و معمار اهداف بزرگ',
+      5: 'پویا، تیزهوش و عاشق تجربه‌های نو',
+      6: 'خانواده‌دوست، باوقار و حامی عزیزان',
+      7: 'عمیق، تحلیل‌گر و دارای حس ششم بیدار',
+      8: 'باصلابت، مدیر و مستعد موفقیت اقتصادی',
+      9: 'بخشنده، کل‌نگر و الهام‌بخش جمع',
+    };
+    int dayRoot = bDate.day;
+    while (dayRoot > 9) {
+      dayRoot = '$dayRoot'.split('').map(int.parse).reduce((a, b) => a + b);
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('فال اعداد تولد و درخت سرشت')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF14332E), Color(0xFF182246)],
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppTheme.royalGold.withOpacity(0.55)),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _numBadge('عدد مسیر زندگی',
+                        JalaliDate.toPersianDigits('$lifeNum')),
+                    _numBadge(
+                        'عدد سال ${JalaliDate.toPersianDigits('${today.year}')}',
+                        JalaliDate.toPersianDigits('$personalYear')),
+                    _numBadge(
+                        'عدد روز تولد', JalaliDate.toPersianDigits('$dayRoot')),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'بر اساس زادروز ${bDate.formatFull()} (${weekdayInfo['day']})',
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          _sectionCard(
+            'طالع سال شخصی شما در سال ${JalaliDate.toPersianDigits('${today.year}')} (عدد ${JalaliDate.toPersianDigits('$personalYear')})',
+            Icons.auto_graph_rounded,
+            personalYearMeanings[personalYear] ?? '',
+            isDark,
+          ),
+
+          _sectionCard(
+            'درخت سرشت زادروز: ${treeInfo['tree']}',
+            Icons.park_outlined,
+            treeInfo['trait']!,
+            isDark,
+          ),
+
+          _sectionCard(
+            'رمز عدد روز تولد (${JalaliDate.toPersianDigits('${bDate.day}')} ${bDate.monthName})',
+            Icons.filter_9_plus_rounded,
+            'ارتعاش پایه روز ${JalaliDate.toPersianDigits('${bDate.day}')} ماه به عدد «${JalaliDate.toPersianDigits('$dayRoot')}» می‌رسد: شما فردی ${birthDayArchetypes[dayRoot]} هستید و ترکیب آن با عدد مسیر زندگی ${JalaliDate.toPersianDigits('$lifeNum')} به شما استعدادی کم‌نظیر برای رسیدن به استقلال فکری و آرامش درونی می‌دهد.',
+            isDark,
+          ),
+
+          _sectionCard(
+            'طالع روز هفته تولد (${weekdayInfo['day']})',
+            Icons.wb_sunny_outlined,
+            'سیاره نگهبان روز تولد شما «${weekdayInfo['planet']}» است.\n${weekdayInfo['gift']}',
+            isDark,
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
+  Widget _numBadge(String label, String val) {
+    return Column(
+      children: [
+        Container(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppTheme.royalGold.withOpacity(0.18),
+            border: Border.all(color: AppTheme.brightGold, width: 1.5),
+          ),
+          child: Center(
+            child: Text(
+              val,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.brightGold,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11.5, color: Colors.white),
+        ),
+      ],
     );
   }
 
