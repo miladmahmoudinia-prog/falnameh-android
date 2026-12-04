@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'models/user_model.dart';
 import 'services/theme_service.dart';
@@ -38,7 +37,6 @@ class MyApp extends StatelessWidget {
                 seedColor: const Color(0xFF8B4513),
                 brightness: Brightness.light,
               ),
-              textTheme: GoogleFonts.vazirTextTheme(),
             ),
             darkTheme: ThemeData(
               useMaterial3: true,
@@ -46,8 +44,9 @@ class MyApp extends StatelessWidget {
                 seedColor: const Color(0xFF8B4513),
                 brightness: Brightness.dark,
               ),
-              textTheme: GoogleFonts.vazirTextTheme(),
             ),
+            locale: const Locale('fa', 'IR'),
+            textDirection: TextDirection.rtl,
             themeMode: themeService.isDarkMode ? ThemeMode.dark : ThemeMode.light,
             home: const SplashScreen(),
             routes: {
